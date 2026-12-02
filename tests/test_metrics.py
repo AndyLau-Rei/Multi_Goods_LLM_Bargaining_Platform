@@ -1,6 +1,8 @@
+import pytest
+
 from bargaining_platform.engine import NegotiationEngine
 from bargaining_platform.metrics import calculate_metrics
-from bargaining_platform.models import Action, Condition, Proposal, Term
+from bargaining_platform.models import Action, Condition, Outcome, Proposal, Term
 from bargaining_platform.scenario import load_scenario
 from bargaining_platform.storage import save_run_to_sqlite
 
@@ -66,6 +68,16 @@ def test_metrics_agreement_rate_gft_and_npb(tmp_path):
     assert metrics["gft"] == 60.0
     assert metrics["npb"] == 0.0
     assert metrics["ir"] == 1.0
+    assert metrics["run_count"] == 2
+    assert metrics["agreement_count"] == 1
+    assert metrics["no_deal_count"] == 1
+    assert metrics["walk_away_count"] == 1
+    assert metrics["walk_away_rate"] == 0.5
+    assert metrics["timeout_rate"] == 0.0
+    assert metrics["invalid_action_rate"] == 0.0
+    assert metrics["buyer_surplus_share"] == pytest.approx(0.5)
+    assert metrics["price_to_value_ratio"] == pytest.approx(100 / 130)
+    assert metrics["trade_efficiency"] == pytest.approx(60 / 500)
 
 
 def test_metrics_include_bundle_utilities_rounds_discount_and_retries(tmp_path):
@@ -98,3 +110,32 @@ def test_metrics_include_bundle_utilities_rounds_discount_and_retries(tmp_path):
     assert metrics["gft"] == 100.0
     assert metrics["npb"] == 0.05
     assert metrics["ir"] == 1.0
+    assert metrics["agreement_count"] == 1
+    assert metrics["buyer_surplus_share"] == pytest.approx(0.45)
+    assert metrics["price_to_value_ratio"] == pytest.approx(160 / 205)
+    assert metrics["trade_efficiency"] == pytest.approx(0.2)
+
+
+def test_metrics_include_failure_rates_and_counts(tmp_path):
+    scenario = _scenario()
+    database = tmp_path / "runs.db"
+    for run_id, outcome in (
+        ("timeout", Outcome("MAX_ROUNDS")),
+        ("invalid", Outcome("INVALID_ACTION")),
+    ):
+        save_run_to_sqlite(
+            run_id, scenario, outcome, (), database, condition_id="failures",
+        )
+
+    metrics = calculate_metrics(database)["failures"]
+    assert metrics["run_count"] == 2
+    assert metrics["timeout_count"] == 1
+    assert metrics["invalid_action_count"] == 1
+    assert metrics["walk_away_count"] == 0
+    assert metrics["timeout_rate"] == 0.5
+    assert metrics["invalid_action_rate"] == 0.5
+    assert metrics["walk_away_rate"] == 0.0
+    assert metrics["agreement_rate"] == 0.0
+    assert metrics["buyer_surplus_share"] is None
+    assert metrics["price_to_value_ratio"] is None
+    assert metrics["trade_efficiency"] is None

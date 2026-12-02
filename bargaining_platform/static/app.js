@@ -83,6 +83,12 @@ function renderRunError(message) {
   banner.textContent = `Run failed: ${message}`;
 }
 function money(value) { return value === undefined || value === null ? "—" : String(value); }
+function pct(value, digits = 1) {
+  return value === undefined || value === null ? "—" : `${(Number(value) * 100).toFixed(digits)}%`;
+}
+function num(value, digits = 2) {
+  return value === undefined || value === null ? "—" : Number(value).toFixed(digits);
+}
 
 function proposalText(proposal) {
   if (!proposal) return "";
@@ -210,10 +216,23 @@ async function refresh(runId, generation) {
   $("metric-run").textContent = runId;
   $("metric-outcome").textContent = outcomeLabel;
   $("metric-outcome").className = `shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${outcomeLabel === "AGREEMENT" ? "bg-green-50 text-green-700" : outcomeLabel === "IN_PROGRESS" ? "bg-gray-100 text-gray-500" : "bg-amber-50 text-amber-700"}`;
-  const metrics = Object.values(status.metrics || {})[0] || {};
-  $("metric-agreement").textContent = money(metrics.agreement_rate);
-  $("metric-bundles").textContent = money(metrics.bundle_frequency);
-  $("metric-average-rounds").textContent = money(metrics.average_rounds);
+  const runMetrics = status.run_metrics || status.metrics || {};
+  const condition = status.condition_metrics || {};
+  $("metric-retries").textContent = num(runMetrics.average_retries, 0);
+  $("metric-run-count").textContent = `n=${condition.run_count ?? 0}`;
+  $("metric-agreement").textContent = pct(condition.agreement_rate);
+  $("metric-agreement").title = `${condition.agreement_count ?? 0} of ${condition.run_count ?? 0} runs`;
+  $("metric-bundles").textContent = pct(condition.bundle_frequency);
+  $("metric-average-rounds").textContent = num(condition.average_rounds);
+  $("metric-timeout").textContent = pct(condition.timeout_rate);
+  $("metric-timeout").title = `${condition.timeout_count ?? 0} timeouts`;
+  $("metric-walkaway").textContent = pct(condition.walk_away_rate);
+  $("metric-walkaway").title = `${condition.walk_away_count ?? 0} walk-aways`;
+  $("metric-invalid-actions").textContent = pct(condition.invalid_action_rate);
+  $("metric-invalid-actions").title = `${condition.invalid_action_count ?? 0} invalid-action endings`;
+  $("metric-buyer-share").textContent = pct(runMetrics.buyer_surplus_share);
+  $("metric-price-value").textContent = pct(runMetrics.price_to_value_ratio);
+  $("metric-efficiency").textContent = pct(runMetrics.trade_efficiency);
   return { status: outcomeLabel, error: status.error || "" };
 }
 

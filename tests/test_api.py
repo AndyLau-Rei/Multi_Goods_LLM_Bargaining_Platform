@@ -74,6 +74,49 @@ def test_start_run_and_get_status(tmp_path, monkeypatch):
     assert "npb" not in serialized
 
 
+def test_web_runs_aggregate_by_condition(tmp_path, monkeypatch):
+    monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
+    monkeypatch.setattr(api_module, "create_role_adapters", lambda *_: (_test_adapters(), {"execution": "test"}))
+
+    def test_scenario(path):
+        scenario = load_scenario(path)
+        scenario["private_profiles"]["buyer"]["reservation_utility"] = 0
+        scenario["private_profiles"]["seller"]["reservation_utility"] = 0
+        return scenario
+
+    monkeypatch.setattr(api_module, "load_scenario", test_scenario)
+    scheduled = []
+
+    def capture_task(_background_tasks, function, *args, **kwargs):
+        scheduled.append((function, args, kwargs))
+
+    client = TestClient(app)
+    run_ids = []
+    for _ in range(2):
+        with patch.object(BackgroundTasks, "add_task", capture_task):
+            response = client.post(
+                "/runs",
+                json={"scenario_id": "scenarios/shop_bundle.json"},
+            )
+        assert response.status_code == 202
+        run_ids.append(response.json()["run_id"])
+        function, args, kwargs = scheduled.pop()
+        function(*args, **kwargs)
+
+    first = client.get(f"/runs/{run_ids[0]}/status").json()
+    second = client.get(f"/runs/{run_ids[1]}/status").json()
+    assert first["condition_id"] == second["condition_id"]
+    assert first["run_metrics"]["run_count"] == 1
+    assert second["run_metrics"]["run_count"] == 1
+    assert second["condition_metrics"]["run_count"] == 2
+    assert second["condition_metrics"]["agreement_count"] == 2
+    assert second["condition_metrics"]["agreement_rate"] == 1.0
+    assert second["condition_metrics"]["walk_away_rate"] == 0.0
+    assert second["condition_metrics"]["buyer_surplus_share"] is not None
+    assert second["condition_metrics"]["price_to_value_ratio"] is not None
+    assert second["condition_metrics"]["trade_efficiency"] is not None
+
+
 def test_background_failure_marks_run_error(tmp_path, monkeypatch):
     monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
     monkeypatch.setattr(api_module, "create_role_adapters", lambda *_: (_test_adapters(), {"execution": "test"}))

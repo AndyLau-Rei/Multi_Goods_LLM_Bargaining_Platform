@@ -226,6 +226,10 @@ def _run_data(run: sqlite3.Row, events: list[sqlite3.Row]) -> dict[str, Any]:
             proposal = _authoritative_proposal(action["proposal"], scenario)
         elif action.get("action_type") == "ACCEPT":
             break
+    walked_away = any(
+        (attempt["action"] or {}).get("action_type") == "WALK_AWAY"
+        for attempt in valid
+    )
     return {
         "status": run["outcome_status"],
         "outcome": outcome,
@@ -233,6 +237,7 @@ def _run_data(run: sqlite3.Row, events: list[sqlite3.Row]) -> dict[str, Any]:
         "attempts": attempts,
         "valid_count": len(valid),
         "proposal": proposal,
+        "walked_away": walked_away,
     }
 
 
@@ -240,6 +245,9 @@ def _aggregate(runs: list[dict[str, Any]]) -> dict[str, float | int | None]:
     total = len(runs)
     agreements = [run for run in runs if run["status"] == "AGREEMENT"]
     no_deals = [run for run in runs if run["status"] == "NO_DEAL"]
+    timeout_count = sum(run["status"] == "MAX_ROUNDS" for run in runs)
+    walk_away_count = sum(run["walked_away"] for run in runs)
+    invalid_action_count = sum(run["status"] == "INVALID_ACTION" for run in runs)
     utility_values = {
         name: [_fraction(run["outcome"].get("utility_metrics", {}).get(name)) for run in agreements]
         for name in ("buyer_utility", "seller_utility", "joint_utility")
@@ -261,8 +269,16 @@ def _aggregate(runs: list[dict[str, Any]]) -> dict[str, float | int | None]:
 
     result: dict[str, float | int | None] = {
         "run_count": total,
+        "agreement_count": len(agreements),
+        "no_deal_count": len(no_deals),
+        "timeout_count": timeout_count,
+        "walk_away_count": walk_away_count,
+        "invalid_action_count": invalid_action_count,
         "agreement_rate": len(agreements) / total,
         "no_deal_rate": len(no_deals) / total,
+        "timeout_rate": timeout_count / total,
+        "walk_away_rate": walk_away_count / total,
+        "invalid_action_rate": invalid_action_count / total,
         "average_buyer_utility": mean(utility_values["buyer_utility"]),
         "average_seller_utility": mean(utility_values["seller_utility"]),
         "average_joint_utility": mean(utility_values["joint_utility"]),
@@ -276,8 +292,74 @@ def _aggregate(runs: list[dict[str, Any]]) -> dict[str, float | int | None]:
         "gft": mean(gft),
         "npb": mean(npb),
         "ir": sum(ir_values) / len(ir_values) if ir_values else None,
+        "buyer_surplus_share": mean([_surplus_share(run) for run in agreements]),
+        "price_to_value_ratio": mean([_price_to_value_ratio(run) for run in agreements]),
+        "trade_efficiency": mean([_trade_efficiency(run) for run in agreements]),
     }
     return result
+
+
+def _surplus_share(run: dict[str, Any]) -> Fraction | None:
+    """Return the buyer's share of realized joint utility."""
+    utilities = run["outcome"].get("utility_metrics") or {}
+    buyer = _fraction(utilities.get("buyer_utility"))
+    joint = _fraction(utilities.get("joint_utility"))
+    if buyer is None or joint is None or joint <= 0:
+        return None
+    return buyer / joint
+
+
+def _price_to_value_ratio(run: dict[str, Any]) -> Fraction | None:
+    """Return effective payment divided by the buyer's valuation of the accepted terms."""
+    proposal = run["proposal"]
+    if not proposal:
+        return None
+    values = (
+        run["scenario"].get("private_profiles", {}).get("buyer", {}).get("unit_value", {})
+    )
+    value = Fraction(0)
+    payment = Fraction(0)
+    for term in proposal.get("terms") or []:
+        item_id = term.get("item_id")
+        quantity = _fraction(term.get("quantity"))
+        price = _price(proposal, item_id, term.get("unit_price"))
+        unit_value = _fraction(values.get(item_id))
+        if quantity is None or price is None or unit_value is None:
+            return None
+        value += quantity * unit_value
+        payment += quantity * price
+    return payment / value if value > 0 else None
+
+
+def _trade_efficiency(run: dict[str, Any]) -> Fraction | None:
+    """Return realized joint utility divided by the maximum feasible joint utility."""
+    utilities = run["outcome"].get("utility_metrics") or {}
+    joint = _fraction(utilities.get("joint_utility"))
+    maximum = _max_joint_utility(run["scenario"])
+    if joint is None or maximum is None or maximum <= 0:
+        return None
+    return joint / maximum
+
+
+def _max_joint_utility(scenario: dict[str, Any]) -> Fraction | None:
+    """Return the upper bound on joint gains from trade over the whole catalog."""
+    profiles = scenario.get("private_profiles", {})
+    values = profiles.get("buyer", {}).get("unit_value", {})
+    costs = profiles.get("seller", {}).get("unit_cost", {})
+    limits = scenario.get("legal_ranges", {}).get("max_quantity", {})
+    total = Fraction(0)
+    for item in scenario.get("catalog", []):
+        item_id = item.get("id")
+        value = _fraction(values.get(item_id))
+        cost = _fraction(costs.get(item_id))
+        if value is None or cost is None:
+            return None
+        surplus = value - cost
+        if surplus <= 0:
+            continue
+        limit = limits.get(item_id, item.get("seller_stock", 0))
+        total += surplus * min(item.get("seller_stock", 0), limit)
+    return total if total > 0 else None
 
 
 def _paper_metrics(run: dict[str, Any]) -> dict[str, Fraction | None | bool]:

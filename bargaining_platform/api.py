@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import uuid
@@ -17,6 +18,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
+from .experiments import condition_id_for
 from .metrics import calculate_metrics
 from .prompt_builder import default_prompt_path, make_private_view, render_prompt
 from .public_events import public_events as build_public_events
@@ -95,12 +97,23 @@ _SCENARIO_DIR = Path(__file__).resolve().parent.parent / "scenarios"
 
 _PUBLIC_METRIC_FIELDS = {
     "run_count",
+    "agreement_count",
+    "no_deal_count",
+    "timeout_count",
+    "walk_away_count",
+    "invalid_action_count",
     "agreement_rate",
     "no_deal_rate",
+    "timeout_rate",
+    "walk_away_rate",
+    "invalid_action_rate",
     "average_rounds",
     "bundle_frequency",
     "average_discount_size",
     "average_retries",
+    "buyer_surplus_share",
+    "price_to_value_ratio",
+    "trade_efficiency",
 }
 
 
@@ -183,6 +196,37 @@ def _public_metrics(metrics: dict[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
+def _aggregate_value(metrics: dict[str, Any]) -> dict[str, Any]:
+    """Return the single aggregate for a run- or condition-filtered query."""
+    return next(iter(_public_metrics(metrics).values()), {})
+
+
+def _condition_metrics(db_path: Path, condition_id: str | None) -> dict[str, Any]:
+    """Return the public aggregate for one condition, if known."""
+    if not condition_id:
+        return {}
+    return _aggregate_value(calculate_metrics(db_path, condition_id=condition_id))
+
+
+def _web_condition_id(
+    request: "RunRequest", models: dict, prompt_paths: dict[str, Path]
+) -> str:
+    """Group web-started runs by scenario, models, and prompt contents."""
+    variation = {
+        "scenario_id": request.scenario_id,
+        "seller_model": models["seller"]["alias"],
+        "buyer_model": models["buyer"]["alias"],
+        "prompts": {
+            role: {
+                "name": path.name,
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            }
+            for role, path in prompt_paths.items()
+        },
+    }
+    return condition_id_for(variation, namespace="web")
+
+
 def _run_in_background(
     run_id: str,
     scenario: dict,
@@ -191,6 +235,7 @@ def _run_in_background(
     db_path: Path,
     seller_prompt: str | None = None,
     buyer_prompt: str | None = None,
+    condition_id: str | None = None,
 ) -> None:
     try:
         def publish(progress: dict) -> None:
@@ -208,6 +253,7 @@ def _run_in_background(
             adapters,
             run_id=run_id,
             db_path=db_path,
+            condition_id=condition_id,
             progress_callback=publish,
             private_progress_callback=publish_private,
             model_config=model_config,
@@ -229,6 +275,7 @@ def _run_in_background(
             try:
                 save_run_to_sqlite(
                     run_id, scenario, {"status": "ERROR"}, (), db_path,
+                    condition_id=condition_id,
                     error_message=error_message,
                 )
                 persisted = True
@@ -255,6 +302,7 @@ def start_run(request: RunRequest, background_tasks: BackgroundTasks) -> dict[st
     """Schedule one negotiation and return its run ID immediately."""
     try:
         scenario = load_scenario(str(_scenario_path(request.scenario_id)))
+        prompt_paths: dict[str, Path] = {}
         for role in ("seller", "buyer"):
             selected = getattr(request, f"{role}_prompt")
             if selected is not None and selected not in _prompt_choices(role):
@@ -266,8 +314,10 @@ def start_run(request: RunRequest, background_tasks: BackgroundTasks) -> dict[st
                 render_prompt(role, {"role": role, "remaining_rounds": scenario["max_rounds"]}, prompt_path)
             except (OSError, KeyError, ValueError, IndexError, AttributeError) as exc:
                 raise ValueError("INVALID_PROMPT") from exc
+            prompt_paths[role] = prompt_path
         models, version = resolve_models(request.seller_model, request.buyer_model)
         adapters, model_config = create_role_adapters(models, version)
+        condition_id = _web_condition_id(request, models, prompt_paths)
     except (OSError, KeyError, ValueError, RuntimeError) as exc:
         code = str(exc) if isinstance(exc, ValueError) and str(exc) in _START_ERROR_MESSAGES else None
         if code is None:
@@ -280,7 +330,7 @@ def start_run(request: RunRequest, background_tasks: BackgroundTasks) -> dict[st
     with _active_runs_lock:
         _active_runs[run_id] = {
             "status": "IN_PROGRESS", "round_number": 1, "events": [],
-            "private_summaries": [],
+            "private_summaries": [], "condition_id": condition_id,
         }
     background_tasks.add_task(
         _run_in_background,
@@ -291,6 +341,7 @@ def start_run(request: RunRequest, background_tasks: BackgroundTasks) -> dict[st
         _db_path(),
         request.seller_prompt,
         request.buyer_prompt,
+        condition_id,
     )
     return {"run_id": run_id}
 
@@ -307,6 +358,12 @@ def run_status(run_id: str) -> dict[str, Any]:
                 "round": active["round_number"],
                 "error": active.get("error"),
                 "outcome": {"status": status} if status != "IN_PROGRESS" else None,
+                "condition_id": active.get("condition_id"),
+                "run_metrics": {},
+                "condition_metrics": _condition_metrics(
+                    _db_path(), active.get("condition_id")
+                ),
+                "metrics": {},
             }
     try:
         run = load_run_from_sqlite(run_id, _db_path())
@@ -316,12 +373,16 @@ def run_status(run_id: str) -> dict[str, Any]:
     public_outcome = {
         key: value for key, value in outcome.items() if key != "utility_metrics"
     }
+    run_metrics = _aggregate_value(calculate_metrics(_db_path(), run_id=run_id))
     return {
         "run_id": run_id,
         "status": public_outcome.get("status"),
         "error": run.get("error_message"),
         "outcome": public_outcome,
-        "metrics": _public_metrics(calculate_metrics(_db_path(), run_id=run_id)),
+        "condition_id": run.get("condition_id"),
+        "run_metrics": run_metrics,
+        "condition_metrics": _condition_metrics(_db_path(), run.get("condition_id")),
+        "metrics": run_metrics,
     }
 
 
