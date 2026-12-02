@@ -123,3 +123,25 @@ def test_default_prompt_template_remains_available():
     assert "package of multiple catalog products" in prompt
     assert '"discount_if_item_in_bundle"' in prompt
     assert "minimum_required_quantity" in prompt
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "prompts/seller_single.txt",
+        "prompts/buyer_single.txt",
+        "prompts/seller_multi.txt",
+        "prompts/buyer_multi.txt",
+    ],
+)
+def test_prompt_templates_guide_percentage_reasoning_with_absolute_prices(template):
+    seller_view, buyer_view = _views()
+    role = "seller" if "seller" in template else "buyer"
+    view = seller_view if role == "seller" else buyer_view
+
+    prompt = render_prompt(role, view, template_path=template)
+
+    assert "Think in percentages, quote absolute prices." in prompt
+    assert "private reasoning only" in prompt
+    assert "concrete unit_price" in prompt
+    assert "as percentages" in prompt

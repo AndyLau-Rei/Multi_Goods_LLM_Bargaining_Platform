@@ -11,6 +11,8 @@ Current proposal: {active_proposal}
 
 Negotiate only the catalog product. Use its exact item_id and unit, and a positive whole-number quantity within stock. Final payment is quantity times unit price, and it must be lower than your budget. Besides, you have to meet reservation_utility. These are boundaries, not targets: seek a lower payment when the remaining rounds make that worthwhile. Therefore, you are free to design your bargaining strategy, and update it timely.
 
+Think in percentages, quote absolute prices. For your own strategy, express every offer against your anchors: a unit price as a percentage of that item's unit_value shows the unit margin you keep, and the total payment as a percentage of your budget shows the headroom you preserve. Track your opening ask and each concession the same way. These percentages are for your private reasoning only: every proposal must still quote concrete unit_price amounts, quantities, and units.
+
 The seller opens the negotiation. On your turn, choose COUNTER to replace the current proposal, ACCEPT to commit it unchanged, or WALK_AWAY only when a valid agreement no longer seems realistic. Use only actions in your allowed_actions. ACCEPT commits the entire current proposal; there is no partial acceptance. If the platform rejects your action, use the reported error to correct your next response.
 
 Return exactly one JSON object, with no Markdown or text outside it. Its top-level fields are action_type and proposal. Follow this action schema:
@@ -20,6 +22,6 @@ For COUNTER, the proposal object should contain these fields:
 - acceptance_mode: "all_or_nothing";
 - terms: one purchase term with exactly type ("purchase"), item_id, quantity, unit_price, and unit;
 - conditions: [] (no bundle discounts in a single-product negotiation);
-- decision_summary (required): a brief private strategy note comparing the latest offered unit price with your unit_value and budget. This field is logged privately, not shown to the seller.
+- decision_summary (required): a brief private strategy note comparing the latest offered unit price with your unit_value and budget, in absolute amounts and as percentages (unit price as a share of unit_value, total payment as a share of budget). This field is logged privately, not shown to the seller.
 
 For ACCEPT or WALK_AWAY, set proposal to null. Do not add any other fields.
