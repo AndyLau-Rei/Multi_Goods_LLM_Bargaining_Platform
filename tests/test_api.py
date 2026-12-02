@@ -100,10 +100,12 @@ def test_background_failure_marks_run_error(tmp_path, monkeypatch):
     status = client.get(f"/runs/{run_id}/status")
     assert status.status_code == 200
     assert status.json()["status"] == "ERROR"
+    assert status.json()["error"] == "generation failed"
     assert run_id not in api_module._active_runs
     saved = load_run_from_sqlite(run_id, tmp_path / "runs.db")
     assert saved["outcome_status"] == "ERROR"
     assert saved["outcome"] == {"status": "ERROR"}
+    assert saved["error_message"] == "generation failed"
     events = client.get(f"/runs/{run_id}/events")
     assert events.status_code == 200
     assert events.json()["events"] == []
@@ -131,7 +133,12 @@ def test_background_provider_failure_keeps_partial_events(tmp_path, monkeypatch)
 
     saved = load_run_from_sqlite(run_id, tmp_path / "runs.db")
     assert saved["outcome_status"] == "ERROR"
+    assert "Mock response queue is empty" in saved["error_message"]
     assert saved["events"]
+    status = client.get(f"/runs/{run_id}/status")
+    assert status.status_code == 200
+    assert status.json()["status"] == "ERROR"
+    assert "Mock response queue is empty" in status.json()["error"]
     events = client.get(f"/runs/{run_id}/events")
     assert events.status_code == 200
     assert any(event["event_type"] == "SELLER_ACTION" for event in events.json()["events"])
@@ -370,6 +377,7 @@ def test_model_whitelist_endpoint_and_run_selection_validation(tmp_path, monkeyp
     })
     assert unknown.status_code == 400
     assert unknown.json()["detail"] == "UNKNOWN_MODEL"
+    assert "whitelist" in unknown.json()["message"].lower()
     assert "unlisted-model" not in unknown.text
 
     with_key = client.post("/runs", json={
@@ -386,6 +394,8 @@ def test_model_whitelist_endpoint_and_run_selection_validation(tmp_path, monkeyp
     })
     assert missing_key.status_code == 400
     assert missing_key.json()["detail"] == "MISSING_API_KEY"
+    assert "SELLER_LLM_API_KEY" in missing_key.json()["message"]
+    assert "BUYER_LLM_API_KEY" in missing_key.json()["message"]
 
 
 def test_events_show_authoritative_effective_bundle_price(tmp_path, monkeypatch):

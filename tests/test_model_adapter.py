@@ -1,6 +1,11 @@
 import json
+from io import BytesIO
+from urllib.error import HTTPError
+
+import pytest
 
 from bargaining_platform.model_adapter import (
+    AdapterError,
     GeminiAdapter,
     GenerationResult,
     MockLLMAdapter,
@@ -122,3 +127,28 @@ def test_api_retry_recovers_from_timeout_and_records_metadata():
     assert result.metadata["completion_tokens"] == 3
     assert result.metadata["api_attempts"] == 2
     assert result.metadata["latency_ms"] >= 0
+
+
+def test_adapter_error_reports_provider_status_and_message_without_key(monkeypatch):
+    def fake_urlopen(request, timeout):
+        raise HTTPError(
+            request.full_url,
+            401,
+            "Unauthorized",
+            {},
+            BytesIO(b'{"error":{"message":"Incorrect API key provided","type":"invalid_request_error"}}'),
+        )
+
+    monkeypatch.setattr("bargaining_platform.model_adapter.urlopen", fake_urlopen)
+    adapter = OpenAIAdapter(
+        "gpt-test", api_key="super-secret-key", provider="openai", max_api_retries=0
+    )
+
+    with pytest.raises(AdapterError) as failure:
+        adapter.generate("prompt", {"type": "object"})
+
+    message = str(failure.value)
+    assert "openai model 'gpt-test' request failed" in message
+    assert "HTTP 401 Unauthorized" in message
+    assert "Incorrect API key provided" in message
+    assert "super-secret-key" not in message

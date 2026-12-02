@@ -5,7 +5,7 @@ let watchGeneration = 0;
 
 async function loadScenarios() {
   const response = await fetch("/scenarios");
-  if (!response.ok) throw new Error("Scenario list could not be loaded");
+  if (!response.ok) throw new Error(await responseError(response));
   const scenarios = await response.json();
   const select = $("scenario");
   select.replaceChildren();
@@ -19,7 +19,7 @@ async function loadScenarios() {
 
 async function loadModels() {
   const response = await fetch("/models");
-  if (!response.ok) throw new Error("Model list could not be loaded");
+  if (!response.ok) throw new Error(await responseError(response));
   const data = await response.json();
   ["seller-model", "buyer-model"].forEach((id) => {
     const select = $(id);
@@ -37,7 +37,7 @@ async function loadModels() {
 
 async function loadPrompts() {
   const response = await fetch("/prompts");
-  if (!response.ok) throw new Error("Prompt list could not be loaded");
+  if (!response.ok) throw new Error(await responseError(response));
   const data = await response.json();
   ["seller", "buyer"].forEach((role) => {
     const select = $(`${role}-prompt`);
@@ -56,6 +56,31 @@ function setMessage(text, isError = false) {
   const message = $("message");
   message.textContent = text || "";
   message.className = `mb-4 min-h-5 text-sm ${isError ? "text-red-600" : "text-gray-400"}`;
+}
+
+async function responseError(response) {
+  let data = null;
+  try { data = await response.json(); } catch (_) { data = null; }
+  if (data && typeof data.message === "string" && data.message.trim()) return data.message.trim();
+  const detail = data && data.detail;
+  if (typeof detail === "string" && detail.trim()) return detail.trim();
+  if (Array.isArray(detail) && detail.length) {
+    return detail.map((item) => item.msg || JSON.stringify(item)).join("; ");
+  }
+  return `Request failed (HTTP ${response.status})`;
+}
+
+function renderRunError(message) {
+  const transcript = $("transcript");
+  transcript.querySelector("[data-thinking]")?.remove();
+  let banner = transcript.querySelector("[data-run-error]");
+  if (!banner) {
+    banner = document.createElement("p");
+    banner.dataset.runError = "";
+    transcript.appendChild(banner);
+  }
+  banner.className = "mx-auto max-w-[88%] rounded-md border border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-700";
+  banner.textContent = `Run failed: ${message}`;
 }
 function money(value) { return value === undefined || value === null ? "—" : String(value); }
 
@@ -172,7 +197,9 @@ async function refresh(runId, generation) {
     fetch(`/runs/${encodeURIComponent(runId)}/status`),
     fetch(`/runs/${encodeURIComponent(runId)}/summaries`),
   ]);
-  if (!eventsResponse.ok || !statusResponse.ok) throw new Error("Run could not be loaded");
+  if (!eventsResponse.ok || !statusResponse.ok) {
+    throw new Error(await responseError(eventsResponse.ok ? statusResponse : eventsResponse));
+  }
   const events = await eventsResponse.json();
   const status = await statusResponse.json();
   const summaries = summariesResponse.ok ? (await summariesResponse.json()).summaries || [] : [];
@@ -187,7 +214,7 @@ async function refresh(runId, generation) {
   $("metric-agreement").textContent = money(metrics.agreement_rate);
   $("metric-bundles").textContent = money(metrics.bundle_frequency);
   $("metric-average-rounds").textContent = money(metrics.average_rounds);
-  return outcomeLabel;
+  return { status: outcomeLabel, error: status.error || "" };
 }
 
 async function watch(runId) {
@@ -203,14 +230,16 @@ async function watch(runId) {
     if (busy || stopped) return;
     busy = true;
     try {
-      const status = await refresh(runId, generation);
+      const result = await refresh(runId, generation);
       if (generation !== watchGeneration) return;
-      if (status === "ERROR") {
-        setMessage("Negotiation failed due to a system error.", true);
+      if (result.status === "ERROR") {
+        const detail = result.error || "Negotiation failed due to a system error.";
+        setMessage(detail, true);
+        renderRunError(detail);
       } else {
-        setMessage(status === "IN_PROGRESS" ? `Run ${runId} is in progress…` : `Run ${runId} complete.`);
+        setMessage(result.status === "IN_PROGRESS" ? `Run ${runId} is in progress…` : `Run ${runId} complete.`);
       }
-      if (status !== "IN_PROGRESS") { stopped = true; clearInterval(pollTimer); }
+      if (result.status !== "IN_PROGRESS") { stopped = true; clearInterval(pollTimer); }
     } catch (error) {
       if (generation !== watchGeneration) return;
       stopped = true;
@@ -234,9 +263,9 @@ $("start").addEventListener("click", async () => {
     request.seller_prompt = $("seller-prompt").value;
     request.buyer_prompt = $("buyer-prompt").value;
     const response = await fetch("/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
-    if (!response.ok) throw new Error("Could not start negotiation");
+    if (!response.ok) throw new Error(await responseError(response));
     const data = await response.json(); $("run-id").value = data.run_id; await watch(data.run_id);
-  } catch (error) { setMessage(error.message); }
+  } catch (error) { setMessage(error.message, true); }
 });
 $("load").addEventListener("click", () => { const runId = $("run-id").value.trim(); if (runId) watch(runId); });
 loadModels().catch((error) => setMessage(error.message, true));

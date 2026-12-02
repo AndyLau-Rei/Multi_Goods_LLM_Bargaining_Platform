@@ -30,6 +30,53 @@ app = FastAPI(title="Bargaining Platform API", version="0.1.0")
 _STATIC_DIR = Path(__file__).with_name("static")
 app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
 
+_START_ERROR_MESSAGES = {
+    "UNKNOWN_MODEL": (
+        "The selected model is not in the model whitelist. "
+        "Reload the page and choose one of the listed models."
+    ),
+    "MODEL_DISABLED": (
+        "The selected model is disabled in bargaining_platform/model_whitelist.v1.json."
+    ),
+    "MISSING_API_KEY": (
+        "No LLM API key is configured. Set SELLER_LLM_API_KEY and BUYER_LLM_API_KEY "
+        "(or a shared LLM_API_KEY) in the server environment and restart the server."
+    ),
+    "UNKNOWN_PROMPT": (
+        "The selected prompt file is not available for this role. "
+        "Reload the page and choose one of the listed templates."
+    ),
+    "INVALID_PROMPT": (
+        "The selected prompt template is invalid: it cannot be rendered with the "
+        "required placeholders. Check the template contents."
+    ),
+    "INVALID_SCENARIO": (
+        "The scenario could not be loaded: the file is missing, outside the scenarios "
+        "directory, or failed validation."
+    ),
+}
+_MAX_ERROR_MESSAGE = 500
+
+
+class RunStartError(Exception):
+    """A start-up failure with a code and message safe to show in the viewer."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+@app.exception_handler(RunStartError)
+async def run_start_error(_request: Request, exc: RunStartError) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"detail": exc.code, "message": exc.message})
+
+
+def _error_text(error: Exception) -> str:
+    """Collapse an exception into one short, whitespace-normalized line."""
+    detail = " ".join((str(error) or type(error).__name__).split())
+    return detail[:_MAX_ERROR_MESSAGE]
+
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -171,15 +218,19 @@ def _run_in_background(
                 default_prompt_path("buyer").parent / buyer_prompt if buyer_prompt else None
             ),
         )
-    except Exception:
+    except Exception as exc:
         _logger.exception("Background negotiation failed for run %s", run_id)
+        error_message = _error_text(exc)
         persisted = False
         try:
             load_run_from_sqlite(run_id, db_path)
             persisted = True
         except KeyError:
             try:
-                save_run_to_sqlite(run_id, scenario, {"status": "ERROR"}, (), db_path)
+                save_run_to_sqlite(
+                    run_id, scenario, {"status": "ERROR"}, (), db_path,
+                    error_message=error_message,
+                )
                 persisted = True
             except Exception:
                 _logger.exception("Could not persist failure for run %s", run_id)
@@ -189,7 +240,10 @@ def _run_in_background(
             if persisted:
                 _active_runs.pop(run_id, None)
             else:
-                _active_runs[run_id]["status"] = "ERROR"
+                active = _active_runs.get(run_id)
+                if active is not None:
+                    active["status"] = "ERROR"
+                    active["error"] = error_message
     else:
         # The saved run is readable before the in-memory copy disappears.
         with _active_runs_lock:
@@ -215,12 +269,13 @@ def start_run(request: RunRequest, background_tasks: BackgroundTasks) -> dict[st
         models, version = resolve_models(request.seller_model, request.buyer_model)
         adapters, model_config = create_role_adapters(models, version)
     except (OSError, KeyError, ValueError, RuntimeError) as exc:
-        detail = str(exc) if isinstance(exc, ValueError) and str(exc) in {
-            "UNKNOWN_MODEL", "MODEL_DISABLED", "MISSING_API_KEY",
-            "UNKNOWN_PROMPT", "INVALID_PROMPT",
-            "INVALID_SCENARIO",
-        } else "Run could not be started"
-        raise HTTPException(status_code=400, detail=detail) from exc
+        code = str(exc) if isinstance(exc, ValueError) and str(exc) in _START_ERROR_MESSAGES else None
+        if code is None:
+            _logger.exception("Run could not be started")
+            raise RunStartError(
+                "RUN_START_FAILED", f"Run could not be started: {_error_text(exc)}"
+            ) from exc
+        raise RunStartError(code, _START_ERROR_MESSAGES[code]) from exc
     run_id = f"run-{uuid.uuid4().hex}"
     with _active_runs_lock:
         _active_runs[run_id] = {
@@ -250,6 +305,7 @@ def run_status(run_id: str) -> dict[str, Any]:
                 "run_id": run_id,
                 "status": status,
                 "round": active["round_number"],
+                "error": active.get("error"),
                 "outcome": {"status": status} if status != "IN_PROGRESS" else None,
             }
     try:
@@ -263,6 +319,7 @@ def run_status(run_id: str) -> dict[str, Any]:
     return {
         "run_id": run_id,
         "status": public_outcome.get("status"),
+        "error": run.get("error_message"),
         "outcome": public_outcome,
         "metrics": _public_metrics(calculate_metrics(_db_path(), run_id=run_id)),
     }

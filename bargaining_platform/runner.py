@@ -137,8 +137,9 @@ def run_llm_negotiation(
         event_count = len(engine.event_logger.events)
         try:
             parsed, prompt, new_messages, generated = agent.decide(engine.state, action_schema)
-        except Exception:
+        except Exception as exc:
             engine.state.outcome = Outcome("ERROR")
+            error_message = _failure_message(role, exc)
             try:
                 save_run_to_sqlite(
                     run_id,
@@ -148,10 +149,11 @@ def run_llm_negotiation(
                     db_path,
                     condition_id=condition_id,
                     model_config=persisted_model_config,
+                    error_message=error_message,
                     prompts=prompt_records,
                 )
-            except Exception as exc:
-                raise RuntimeError("Could not persist failed run") from exc
+            except Exception as save_exc:
+                raise RuntimeError("Could not persist failed run") from save_exc
             raise
         prompt_records.append({
             "event_id": event_count + 1,
@@ -239,6 +241,15 @@ def run_llm_negotiation(
         prompts=prompt_records,
     )
     return engine
+
+
+_MAX_ERROR_MESSAGE = 500
+
+
+def _failure_message(role: str, error: Exception) -> str:
+    """Describe an agent failure for the viewer without exposing secrets."""
+    detail = " ".join((str(error) or type(error).__name__).split())
+    return f"{role.capitalize()} agent failed: {detail}"[:_MAX_ERROR_MESSAGE]
 
 
 def _private_summaries(events: list) -> list[dict]:

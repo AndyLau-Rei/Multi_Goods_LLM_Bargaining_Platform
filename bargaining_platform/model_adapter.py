@@ -17,6 +17,10 @@ class AdapterError(RuntimeError):
     """Raised when a provider call cannot produce raw output."""
 
 
+_MAX_ERROR_DETAIL = 300
+_PROVIDER_MESSAGE_KEYS = ("message", "detail", "error_description", "title")
+
+
 @dataclass(frozen=True)
 class GenerationResult:
     """Raw model output and provider-independent generation metadata."""
@@ -86,7 +90,10 @@ class OpenAIAdapter(BaseLLMAdapter):
 
     def generate(self, prompt: str | list[dict[str, str]], action_schema: dict) -> GenerationResult:
         if not self.api_key:
-            raise AdapterError("LLM_API_KEY is not configured")
+            raise AdapterError(
+                f"{self.provider} model '{self.model}' has no API key configured; "
+                "set LLM_API_KEY or the role-specific key"
+            )
         payload = {
             "model": self.model,
             "messages": _messages(prompt),
@@ -110,7 +117,15 @@ class OpenAIAdapter(BaseLLMAdapter):
                 break
             except Exception as exc:
                 if not _retryable(exc) or attempt >= self.max_api_retries:
-                    raise AdapterError("LLM API request failed") from exc
+                    attempts = (
+                        f" (attempt {attempt + 1}/{self.max_api_retries + 1})"
+                        if self.max_api_retries and attempt
+                        else ""
+                    )
+                    raise AdapterError(
+                        f"{self.provider} model '{self.model}' request failed{attempts}: "
+                        f"{_error_detail(exc, self.api_key)}"
+                    ) from exc
                 time.sleep(self.backoff_seconds * (2**attempt))
         text = _response_text(response)
         usage = response.get("usage") or {}
@@ -184,14 +199,19 @@ class GeminiAdapter(BaseLLMAdapter):
                 break
             except Exception as exc:
                 if not _retryable(exc) or attempt == 3:
-                    raise AdapterError("Gemini API request failed") from exc
+                    raise AdapterError(
+                        f"gemini model '{self.model}' request failed: "
+                        f"{_error_detail(exc, self.api_key)}"
+                    ) from exc
                 time.sleep(0.5 * (2**attempt))
         try:
             text = result["candidates"][0]["content"]["parts"][0]["text"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise AdapterError("Gemini API response has no message content") from exc
+            raise AdapterError(
+                f"gemini model '{self.model}' response has no message content"
+            ) from exc
         if not isinstance(text, str):
-            raise AdapterError("Gemini API message content is not text")
+            raise AdapterError(f"gemini model '{self.model}' message content is not text")
         usage = result.get("usageMetadata") or {}
         metadata = _metadata(
             self.model,
@@ -214,6 +234,62 @@ def _retryable(error: Exception) -> bool:
     if isinstance(error, HTTPError):
         return error.code == 408 or error.code == 429 or error.code >= 500
     return isinstance(error, (URLError, TimeoutError, ConnectionError))
+
+
+def _error_detail(error: Exception, api_key: str | None = None) -> str:
+    """Describe a provider failure without exposing credentials or request data."""
+    if isinstance(error, HTTPError):
+        status = f"HTTP {error.code}" + (f" {error.reason}" if error.reason else "")
+        detail = _http_error_body_message(error)
+        text = f"{status}: {detail}" if detail else status
+    elif isinstance(error, TimeoutError):
+        text = "request timed out"
+    elif isinstance(error, URLError):
+        text = f"network error: {error.reason}"
+    else:
+        text = str(error).strip() or type(error).__name__
+    return _sanitize(text, api_key)
+
+
+def _http_error_body_message(error: HTTPError) -> str:
+    """Extract the provider's error message from an HTTP error body."""
+    try:
+        body = error.read(4096).decode("utf-8", "replace")
+    except Exception:
+        return ""
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        payload = None
+    message = _find_provider_message(payload) if payload is not None else None
+    return message or " ".join(body.split())
+
+
+def _find_provider_message(payload: Any) -> str | None:
+    if isinstance(payload, dict):
+        for key in _PROVIDER_MESSAGE_KEYS:
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+        for value in payload.values():
+            if isinstance(value, (dict, list)):
+                found = _find_provider_message(value)
+                if found:
+                    return found
+    elif isinstance(payload, list):
+        for value in payload:
+            found = _find_provider_message(value)
+            if found:
+                return found
+    return None
+
+
+def _sanitize(text: str, api_key: str | None) -> str:
+    """Collapse whitespace, redact the API key, and cap the message length."""
+    text = " ".join(text.split())
+    if api_key:
+        text = text.replace(api_key, "***")
+    return text[:_MAX_ERROR_DETAIL]
 
 
 def _response_text(response: dict) -> str:

@@ -154,10 +154,24 @@ def test_model_config_column_migrates_existing_runs_table(tmp_path):
     with sqlite3.connect(database) as connection:
         run_columns = {row[1] for row in connection.execute("PRAGMA table_info(runs)")}
         event_columns = {row[1] for row in connection.execute("PRAGMA table_info(events)")}
-    assert {"condition_id", "model_config_json"} <= run_columns
+    assert {"condition_id", "model_config_json", "error_message"} <= run_columns
     assert {"metadata_json", "round_number"} <= event_columns
     assert "created_at" not in run_columns
     assert "timestamp" not in event_columns
+
+
+def test_failed_run_persists_error_message(tmp_path):
+    engine = _engine()
+    database = tmp_path / "runs.db"
+    save_run_to_sqlite(
+        "run-error", load_scenario("scenarios/shop_bundle.json"), {"status": "ERROR"},
+        engine.event_logger.events, database,
+        error_message="Buyer agent failed: HTTP 401 Unauthorized",
+    )
+    saved = load_run_from_sqlite("run-error", database)
+
+    assert saved["outcome_status"] == "ERROR"
+    assert saved["error_message"] == "Buyer agent failed: HTTP 401 Unauthorized"
 
 
 def test_jsonl_export_preserves_details(tmp_path):

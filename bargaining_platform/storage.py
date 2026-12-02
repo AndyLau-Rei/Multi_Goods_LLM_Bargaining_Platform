@@ -99,6 +99,7 @@ def _create_schema(connection: sqlite3.Connection) -> None:
             outcome_status TEXT,
             scenario_json TEXT NOT NULL,
             outcome_json TEXT,
+            error_message TEXT,
             model_config_json TEXT
         );
         CREATE TABLE IF NOT EXISTS events (
@@ -133,6 +134,8 @@ def _create_schema(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE runs ADD COLUMN condition_id TEXT")
     if "model_config_json" not in run_columns:
         connection.execute("ALTER TABLE runs ADD COLUMN model_config_json TEXT")
+    if "error_message" not in run_columns:
+        connection.execute("ALTER TABLE runs ADD COLUMN error_message TEXT")
     if "created_at" in run_columns:
         connection.execute("ALTER TABLE runs DROP COLUMN created_at")
     columns = {row[1] for row in connection.execute("PRAGMA table_info(events)")}
@@ -154,6 +157,7 @@ def save_run_to_sqlite(
     *,
     condition_id: str | None = None,
     model_config: dict | None = None,
+    error_message: str | None = None,
     prompts: list[dict] | tuple[dict, ...] = (),
 ) -> None:
     """Persist one completed run and its append-only event snapshot."""
@@ -168,8 +172,8 @@ def save_run_to_sqlite(
                 """
                 INSERT INTO runs
                     (run_id, condition_id, scenario_id, max_rounds, outcome_status,
-                     scenario_json, outcome_json, model_config_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                     scenario_json, outcome_json, error_message, model_config_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     run_id,
@@ -179,6 +183,7 @@ def save_run_to_sqlite(
                     outcome_data.get("status") if outcome_data else None,
                     _json_text(scenario),
                     _json_text(outcome_data) if outcome_data is not None else None,
+                    error_message,
                     _json_text(model_config) if model_config is not None else None,
                 ),
             )
@@ -258,6 +263,7 @@ def load_run_from_sqlite(
         "scenario_id": run["scenario_id"],
         "max_rounds": run["max_rounds"],
         "outcome_status": run["outcome_status"],
+        "error_message": run["error_message"],
         "model_config": decode(run["model_config_json"]),
         "scenario": decode(run["scenario_json"]),
         "outcome": decode(run["outcome_json"]),
