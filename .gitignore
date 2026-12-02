@@ -1,5 +1,6 @@
 .idea/
 .pytest_cache/
+.tmp/
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -7,3 +8,5 @@ __pycache__/
 results/*.db
 *.db
 *.db-journal
+
+.env
