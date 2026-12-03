@@ -575,15 +575,6 @@ def render_report(
     lines.extend(_section_factors(dataset))
     lines.extend(_section_suggestions(build_suggestions(dataset)))
     lines.extend(_section_index(table_paths, figure_result, output))
-    lines.extend(
-        [
-            "## 11. 后续计划",
-            "",
-            "本节的正式版本由人工复核后的 `recommendations.md` 给出；上面的候选建议仅由当前数据触发，",
-            "样本不足的条件不应据此下结论。",
-            "",
-        ]
-    )
     path = output / "report.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     return path
