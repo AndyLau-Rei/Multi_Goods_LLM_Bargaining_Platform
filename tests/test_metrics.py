@@ -1,7 +1,7 @@
 import pytest
 
 from bargaining_platform.engine import NegotiationEngine
-from bargaining_platform.metrics import calculate_metrics
+from bargaining_platform.metrics import calculate_metrics, collect_run_metrics
 from bargaining_platform.models import Action, Condition, Outcome, Proposal, Term
 from bargaining_platform.scenario import load_scenario
 from bargaining_platform.storage import save_run_to_sqlite
@@ -114,6 +114,86 @@ def test_metrics_include_bundle_utilities_rounds_discount_and_retries(tmp_path):
     assert metrics["buyer_surplus_share"] == pytest.approx(0.45)
     assert metrics["price_to_value_ratio"] == pytest.approx(160 / 205)
     assert metrics["trade_efficiency"] == pytest.approx(0.2)
+    assert metrics["average_bundle_items"] == 2.0
+    assert metrics["average_bundle_units"] == 2.0
+    assert metrics["bundle_mix_count"] == 1
+    assert metrics["hard_constraint_compliance_rate"] == 1.0
+    assert metrics["fully_compliant_rate"] == 1.0
+
+    record = collect_run_metrics(tmp_path / "runs.db")[0]
+    composition = record["bundle_composition"]
+    assert composition["signature"] == "A×1+B×1"
+    assert composition["items"] == ["A", "B"]
+    assert composition["quantities"] == {"A": 1, "B": 1}
+    assert composition["item_count"] == 2
+    assert composition["total_units"] == 2
+    assert composition["discounted_items"] == ["A"]
+    assert composition["condition_count"] == 1
+
+
+def test_metrics_track_concessions_and_hard_constraint_compliance(tmp_path):
+    scenario = _scenario()
+    engine = NegotiationEngine(scenario)
+    seller_first = Proposal(
+        "offer-1", "all_or_nothing",
+        [Term("purchase", "A", 1, 120, unit="piece")],
+        [], "", {"A": 120}, {"A": 120},
+    )
+    over_stock = Proposal(
+        "offer-bad", "all_or_nothing",
+        [Term("purchase", "A", 21, 90, unit="piece")],
+        [], "", {"A": 90}, {"A": 90},
+    )
+    buyer_first = Proposal(
+        "offer-2", "all_or_nothing",
+        [Term("purchase", "A", 1, 90, unit="piece")],
+        [], "", {"A": 90}, {"A": 90},
+    )
+    seller_second = Proposal(
+        "offer-3", "all_or_nothing",
+        [Term("purchase", "A", 1, 100, unit="piece")],
+        [], "", {"A": 100}, {"A": 100},
+    )
+    buyer_second = Proposal(
+        "offer-4", "all_or_nothing",
+        [Term("purchase", "A", 1, 95, unit="piece")],
+        [], "", {"A": 95}, {"A": 95},
+    )
+    engine.step(Action("PROPOSE", seller_first.proposal_id, seller_first))
+    rejected = engine.step(Action("COUNTER", seller_first.proposal_id, over_stock))
+    assert rejected.error_code == "INSUFFICIENT_STOCK"
+    engine.step(Action("COUNTER", seller_first.proposal_id, buyer_first))
+    engine.step(Action("COUNTER", buyer_first.proposal_id, seller_second))
+    engine.step(Action("COUNTER", seller_second.proposal_id, buyer_second))
+    engine.step(Action("ACCEPT", buyer_second.proposal_id))
+    save_run_to_sqlite(
+        "concessions", scenario, engine.state.outcome,
+        engine.event_logger.events, tmp_path / "runs.db",
+        condition_id="concession",
+    )
+
+    record = collect_run_metrics(tmp_path / "runs.db")[0]
+    assert record["status"] == "AGREEMENT"
+    assert record["action_attempts"] == 6
+    assert record["hard_constraint_violations"] == 1
+    assert record["hard_constraint_compliance_rate"] == pytest.approx(5 / 6)
+    assert record["fully_compliant"] is False
+    assert record["concession_pairs"] == 2
+    assert record["concession_count"] == 2
+    assert float(record["concession_total"]) == 25.0
+    assert float(record["average_concession_size"]) == 12.5
+    assert float(record["seller_concession_total"]) == 20.0
+    assert float(record["buyer_concession_total"]) == 5.0
+    assert record["bundle_composition"] is None
+
+    metrics = calculate_metrics(tmp_path / "runs.db")["concession"]
+    assert metrics["concession_rate"] == 1.0
+    assert metrics["average_concession_size"] == 12.5
+    assert metrics["average_seller_concession"] == 20.0
+    assert metrics["average_buyer_concession"] == 5.0
+    assert metrics["hard_constraint_violation_count"] == 1
+    assert metrics["hard_constraint_compliance_rate"] == pytest.approx(5 / 6)
+    assert metrics["fully_compliant_rate"] == 0.0
 
 
 def test_metrics_include_failure_rates_and_counts(tmp_path):

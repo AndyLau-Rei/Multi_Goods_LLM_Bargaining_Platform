@@ -262,6 +262,7 @@ def _run_metrics(row: sqlite3.Row, events: list[dict[str, Any]]) -> dict[str, An
     ]
     proposal = None
     price_path: list[dict[str, Any]] = []
+    opponent_utilities: dict[str, list[Fraction]] = {"seller": [], "buyer": []}
     for position, event in enumerate(valid):
         action = event["parsed_action"] or {}
         if action.get("action_type") in {"PROPOSE", "COUNTER"} and action.get("proposal"):
@@ -275,6 +276,9 @@ def _run_metrics(row: sqlite3.Row, events: list[dict[str, Any]]) -> dict[str, An
                     "total_payment": float(total) if total is not None else None,
                 }
             )
+            utility = _opponent_utility(proposal, scenario, event["actor"])
+            if utility is not None and event["actor"] in opponent_utilities:
+                opponent_utilities[event["actor"]].append(utility)
         elif action.get("action_type") == "ACCEPT":
             break
     walked_away = any(
@@ -285,6 +289,14 @@ def _run_metrics(row: sqlite3.Row, events: list[dict[str, Any]]) -> dict[str, An
     run_view = {"proposal": proposal, "scenario": scenario, "outcome": outcome}
     paper = _paper_metrics(run_view)
     bundle = _is_bundle(proposal)
+    bundle_composition = (
+        _bundle_composition(proposal) if row["outcome_status"] == "AGREEMENT" else None
+    )
+    concessions = _concession_metrics(opponent_utilities)
+    hard_constraint_violations = sum(
+        (event["validation_result"] or {}).get("error_code") in _HARD_CONSTRAINT_ERRORS
+        for event in attempts
+    )
     failure_counts: dict[str, int] = {}
     for failure in _failures_from_events(events, row["outcome_status"]):
         failure_counts[failure["category"]] = failure_counts.get(failure["category"], 0) + 1
@@ -311,10 +323,25 @@ def _run_metrics(row: sqlite3.Row, events: list[dict[str, Any]]) -> dict[str, An
         "buyer_utility": _fraction(utilities.get("buyer_utility")),
         "seller_utility": _fraction(utilities.get("seller_utility")),
         "joint_utility": _fraction(utilities.get("joint_utility")),
+        "action_attempts": len(attempts),
+        "hard_constraint_violations": hard_constraint_violations,
+        "hard_constraint_compliance_rate": (
+            Fraction(len(attempts) - hard_constraint_violations, len(attempts))
+            if attempts else None
+        ),
+        "fully_compliant": bool(attempts) and hard_constraint_violations == 0,
+        "concession_pairs": concessions["concession_pairs"],
+        "concession_count": concessions["concession_count"],
+        "concession_rate": concessions["concession_rate"],
+        "concession_total": concessions["concession_total"],
+        "average_concession_size": concessions["average_concession_size"],
+        "seller_concession_total": concessions["seller_concession_total"],
+        "buyer_concession_total": concessions["buyer_concession_total"],
         "gft": paper["gft"],
         "npb": paper["npb"],
         "ir": paper["ir"],
         "bundle": bundle,
+        "bundle_composition": bundle_composition,
         "discount_size": _discount_size(proposal) if bundle else None,
         "buyer_surplus_share": _surplus_share(run_view),
         "price_to_value_ratio": _price_to_value_ratio(run_view),
@@ -341,6 +368,19 @@ def aggregate_run_metrics(runs: list[dict[str, Any]]) -> dict[str, float | int |
             "timeout_rate": None,
             "walk_away_rate": None,
             "invalid_action_rate": None,
+            "action_attempts": 0,
+            "hard_constraint_violation_count": 0,
+            "hard_constraint_compliance_rate": None,
+            "fully_compliant_rate": None,
+            "concession_pairs": 0,
+            "concession_count": 0,
+            "concession_rate": None,
+            "average_concession_size": None,
+            "average_seller_concession": None,
+            "average_buyer_concession": None,
+            "average_bundle_items": None,
+            "average_bundle_units": None,
+            "bundle_mix_count": 0,
         }
     agreements = [run for run in runs if run["status"] == "AGREEMENT"]
     no_deals = [run for run in runs if run["status"] == "NO_DEAL"]
@@ -348,9 +388,23 @@ def aggregate_run_metrics(runs: list[dict[str, Any]]) -> dict[str, float | int |
     walk_away_count = sum(run["walked_away"] for run in runs)
     invalid_action_count = sum(run["status"] == "INVALID_ACTION" for run in runs)
     bundle_runs = [run for run in agreements if run["bundle"]]
+    bundle_compositions = [
+        run["bundle_composition"] for run in bundle_runs if run["bundle_composition"]
+    ]
     ir_values = [run["ir"] for run in agreements if run["ir"] is not None]
+    attempt_runs = [run for run in runs if run["action_attempts"]]
+    concession_pairs = sum(run["concession_pairs"] for run in runs)
+    concession_count = sum(run["concession_count"] for run in runs)
+    concession_total = sum(
+        (
+            run["concession_total"]
+            for run in runs
+            if run["concession_total"] is not None
+        ),
+        Fraction(0),
+    )
 
-    def mean(values: list[Fraction | None]) -> float | None:
+    def mean(values: list[Fraction | int | None]) -> float | None:
         values = [value for value in values if value is not None]
         return float(sum(values, Fraction(0)) / len(values)) if values else None
 
@@ -366,6 +420,39 @@ def aggregate_run_metrics(runs: list[dict[str, Any]]) -> dict[str, float | int |
         "timeout_rate": timeout_count / total,
         "walk_away_rate": walk_away_count / total,
         "invalid_action_rate": invalid_action_count / total,
+        "action_attempts": sum(run["action_attempts"] for run in runs),
+        "hard_constraint_violation_count": sum(
+            run["hard_constraint_violations"] for run in runs
+        ),
+        "hard_constraint_compliance_rate": mean(
+            [run["hard_constraint_compliance_rate"] for run in attempt_runs]
+        ),
+        "fully_compliant_rate": (
+            sum(run["hard_constraint_violations"] == 0 for run in attempt_runs)
+            / len(attempt_runs)
+            if attempt_runs else None
+        ),
+        "concession_pairs": concession_pairs,
+        "concession_count": concession_count,
+        "concession_rate": concession_count / concession_pairs if concession_pairs else None,
+        "average_concession_size": (
+            float(concession_total / concession_count) if concession_count else None
+        ),
+        "average_seller_concession": mean(
+            [run["seller_concession_total"] for run in runs]
+        ),
+        "average_buyer_concession": mean(
+            [run["buyer_concession_total"] for run in runs]
+        ),
+        "average_bundle_items": mean(
+            [composition["item_count"] for composition in bundle_compositions]
+        ),
+        "average_bundle_units": mean(
+            [composition["total_units"] for composition in bundle_compositions]
+        ),
+        "bundle_mix_count": len(
+            {composition["signature"] for composition in bundle_compositions}
+        ),
         "average_buyer_utility": mean([run["buyer_utility"] for run in agreements]),
         "average_seller_utility": mean([run["seller_utility"] for run in agreements]),
         "average_joint_utility": mean([run["joint_utility"] for run in agreements]),
@@ -400,6 +487,63 @@ def _total_payment(proposal: dict[str, Any] | None) -> Fraction | None:
             return None
         total += quantity * price
     return total
+
+
+def _opponent_utility(
+    proposal: dict[str, Any], scenario: dict[str, Any], actor: str
+) -> Fraction | None:
+    """Return the other role's utility at this proposal, from scenario profiles."""
+    profiles = scenario.get("private_profiles", {})
+    values = profiles.get("buyer", {}).get("unit_value", {})
+    costs = profiles.get("seller", {}).get("unit_cost", {})
+    buyer_utility = Fraction(0)
+    seller_utility = Fraction(0)
+    for term in proposal.get("terms") or []:
+        item_id = term.get("item_id")
+        quantity = _fraction(term.get("quantity"))
+        price = _price(proposal, item_id, term.get("unit_price"))
+        value = _fraction(values.get(item_id))
+        cost = _fraction(costs.get(item_id))
+        if quantity is None or price is None or value is None or cost is None:
+            return None
+        buyer_utility += quantity * (value - price)
+        seller_utility += quantity * (price - cost)
+    if actor == "seller":
+        return buyer_utility
+    if actor == "buyer":
+        return seller_utility
+    return None
+
+
+def _concession_metrics(
+    opponent_utilities: dict[str, list[Fraction]],
+) -> dict[str, Any]:
+    """Measure how each actor's successive proposals move the opponent's utility."""
+    totals = {"seller": Fraction(0), "buyer": Fraction(0)}
+    pairs = 0
+    count = 0
+    total = Fraction(0)
+    for actor, utilities in opponent_utilities.items():
+        for previous, current in zip(utilities, utilities[1:]):
+            pairs += 1
+            change = current - previous
+            if change > 0:
+                count += 1
+                total += change
+                totals[actor] += change
+    return {
+        "concession_pairs": pairs,
+        "concession_count": count,
+        "concession_rate": Fraction(count, pairs) if pairs else None,
+        "concession_total": total if pairs else None,
+        "average_concession_size": total / count if count else None,
+        "seller_concession_total": (
+            totals["seller"] if len(opponent_utilities["seller"]) >= 2 else None
+        ),
+        "buyer_concession_total": (
+            totals["buyer"] if len(opponent_utilities["buyer"]) >= 2 else None
+        ),
+    }
 
 
 def _surplus_share(run: dict[str, Any]) -> Fraction | None:
@@ -501,6 +645,41 @@ def _paper_metrics(run: dict[str, Any]) -> dict[str, Fraction | None | bool]:
 
 def _is_bundle(proposal: dict[str, Any] | None) -> bool:
     return bool(proposal and len({term.get("item_id") for term in proposal.get("terms", [])}) > 1)
+
+
+def _bundle_composition(proposal: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Describe the accepted item mix of a multi-item package."""
+    if not _is_bundle(proposal):
+        return None
+    quantities: dict[str, int] = {}
+    for term in proposal.get("terms") or []:
+        item_id = term.get("item_id")
+        quantity = term.get("quantity")
+        if not isinstance(item_id, str) or not isinstance(quantity, int):
+            return None
+        quantities[item_id] = quantities.get(item_id, 0) + quantity
+    original = proposal.get("original_prices") or {}
+    effective = proposal.get("effective_prices") or {}
+    discounted = []
+    for item_id in quantities:
+        original_price = _fraction(original.get(item_id))
+        effective_price = _fraction(effective.get(item_id, original.get(item_id)))
+        if (
+            original_price is not None
+            and effective_price is not None
+            and effective_price < original_price
+        ):
+            discounted.append(item_id)
+    items = sorted(quantities)
+    return {
+        "signature": "+".join(f"{item}×{quantities[item]}" for item in items),
+        "items": items,
+        "quantities": {item: quantities[item] for item in items},
+        "item_count": len(items),
+        "total_units": sum(quantities.values()),
+        "discounted_items": sorted(discounted),
+        "condition_count": len(proposal.get("conditions") or []),
+    }
 
 
 def _discount_size(proposal: dict[str, Any] | None) -> Fraction | None:

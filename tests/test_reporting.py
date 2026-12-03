@@ -1,12 +1,13 @@
 """Tests for the dataset, tables, and Chinese Markdown report."""
 
+import csv
 import json
 
 import pytest
 
 from bargaining_platform.context import load_context
 from bargaining_platform.engine import NegotiationEngine
-from bargaining_platform.models import Action, Proposal, Term
+from bargaining_platform.models import Action, Condition, Proposal, Term
 from bargaining_platform.reporting import (
     build_dataset,
     build_suggestions,
@@ -46,6 +47,45 @@ def _save_agreement(db_path, run_id, scenario, condition_id):
     engine = NegotiationEngine(scenario)
     engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
     engine.step(Action("ACCEPT", proposal.proposal_id))
+    save_run_to_sqlite(
+        run_id,
+        scenario,
+        engine.state.outcome,
+        engine.event_logger.events,
+        db_path,
+        condition_id=condition_id,
+    )
+
+
+def _save_concession_bundle_agreement(db_path, run_id, scenario, condition_id):
+    first = Proposal(
+        "bundle-first", "all_or_nothing",
+        [Term("purchase", "A", 1, 120, unit="piece")],
+        [], "", {"A": 120}, {"A": 120},
+    )
+    counter = Proposal(
+        "bundle-counter", "all_or_nothing",
+        [
+            Term("purchase", "A", 1, 120, unit="piece"),
+            Term("purchase", "B", 1, 60, unit="piece"),
+        ],
+        [Condition("discount_if_item_in_bundle", "A", 20, "B", 1)],
+        "", {"A": 120, "B": 60}, {"A": 120, "B": 60},
+    )
+    final = Proposal(
+        "bundle-final", "all_or_nothing",
+        [
+            Term("purchase", "A", 1, 125, unit="piece"),
+            Term("purchase", "B", 1, 65, unit="piece"),
+        ],
+        [Condition("discount_if_item_in_bundle", "A", 20, "B", 1)],
+        "", {"A": 125, "B": 65}, {"A": 125, "B": 65},
+    )
+    engine = NegotiationEngine(scenario)
+    engine.step(Action("PROPOSE", first.proposal_id, first))
+    engine.step(Action("COUNTER", first.proposal_id, counter))
+    engine.step(Action("COUNTER", counter.proposal_id, final))
+    engine.step(Action("ACCEPT", final.proposal_id))
     save_run_to_sqlite(
         run_id,
         scenario,
@@ -116,6 +156,9 @@ def test_condition_summary_rates_and_wilson_bounds(dataset):
     assert row["average_buyer_utility"] == pytest.approx(30.0)
     assert row["average_seller_utility"] == pytest.approx(30.0)
     assert row["gft"] == pytest.approx(60.0)
+    assert row["hard_constraint_compliance_rate"] == pytest.approx(1.0)
+    assert row["fully_compliant_rate"] == pytest.approx(1.0)
+    assert row["concession_rate"] is None
 
     other = rows[CONDITION_B]
     assert other["agreement_rate"] == pytest.approx(0.0)
@@ -136,7 +179,11 @@ def test_run_level_rows_cover_every_run(dataset):
     rows = run_level_rows(dataset)
     assert len(rows) == 6
     assert {row["run_id"] for row in rows} == {"a-1", "a-2", "a-3", "b-1", "b-2", "b-3"}
-    for key in ("group", "condition_id", "status", "rounds", "retries", "failure_total"):
+    for key in (
+        "group", "condition_id", "status", "rounds", "retries", "failure_total",
+        "action_attempts", "hard_constraint_violations", "concession_pairs",
+        "concession_count", "bundle_composition",
+    ):
         assert key in rows[0]
     errors = [row for row in rows if row["status"] == "ERROR"]
     assert len(errors) == 1
@@ -182,7 +229,6 @@ def test_report_contains_every_section_and_relative_link(tmp_path):
         "## 8. 因子响应",
         "## 9. 自动候选建议",
         "## 10. 图表与表格索引",
-        "## 11. 后续计划",
     )
     for heading in headings:
         assert heading in text
@@ -190,6 +236,48 @@ def test_report_contains_every_section_and_relative_link(tmp_path):
     assert "tables/run_level.csv" in text
     assert (tmp_path / "report" / "tables" / "condition_summary.csv").exists()
     assert (tmp_path / "report" / "tables" / "experiment_coverage.csv").exists()
+
+
+def test_report_includes_compliance_concessions_and_bundle_composition(tmp_path):
+    db_path = tmp_path / "runs.db"
+    _populate(db_path)
+    _save_concession_bundle_agreement(db_path, "bundle-1", _scenario(), CONDITION_A)
+    result = generate_report(db_path, tmp_path / "report", render_figures=False)
+
+    text = result["report"].read_text(encoding="utf-8")
+    assert "硬约束合规率" in text
+    assert "让步行为" in text
+    assert "A×1+B×1" in text
+
+    tables = tmp_path / "report" / "tables"
+    with (tables / "compliance.csv").open(encoding="utf-8", newline="") as stream:
+        compliance = {row["group"]: row for row in csv.DictReader(stream)}
+    row = compliance[CONDITION_A]
+    assert row["action_attempts"] == "8"
+    assert row["hard_constraint_violation_count"] == "0"
+    assert row["hard_constraint_compliance_rate"] == "1.0"
+
+    with (tables / "concessions.csv").open(encoding="utf-8", newline="") as stream:
+        concessions = {row["group"]: row for row in csv.DictReader(stream)}
+    row = concessions[CONDITION_A]
+    assert row["concession_pairs"] == "1"
+    assert row["concession_count"] == "1"
+    assert row["concession_rate"] == "1.0"
+    assert row["average_concession_size"] == "25.0"
+    assert row["average_seller_concession"] == "25.0"
+    assert row["average_buyer_concession"] == ""
+
+    with (tables / "bundle_composition.csv").open(encoding="utf-8", newline="") as stream:
+        compositions = list(csv.DictReader(stream))
+    assert len(compositions) == 1
+    assert compositions[0]["group"] == CONDITION_A
+    assert compositions[0]["composition"] == "A×1+B×1"
+    assert compositions[0]["item_count"] == "2"
+    assert compositions[0]["total_units"] == "2"
+    assert compositions[0]["discounted_items"] == "A"
+    assert compositions[0]["condition_count"] == "1"
+    assert compositions[0]["agreement_count"] == "1"
+    assert compositions[0]["share"] == "1.0"
 
 
 def test_unrun_conditions_are_marked_not_scored(tmp_path):

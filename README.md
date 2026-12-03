@@ -111,7 +111,7 @@ For one run:
 python -m bargaining_platform.cli metrics --run-id RUN_ID --db-path results/runs.db
 ```
 
-Metrics are calculated from persisted structured runs and events. They include agreement and no-deal rates, role and joint utility, rounds, bundle frequency, per-unit discounts, retries, GFT, normalized price bias, and individual rationality.
+Metrics are calculated from persisted structured runs and events. They include agreement and no-deal rates, role and joint utility, rounds, hard-constraint compliance, concessions, bundle frequency and composition, per-unit discounts, retries, GFT, normalized price bias, and individual rationality.
 
 ### Generate a failure report
 

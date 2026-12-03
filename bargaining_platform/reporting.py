@@ -184,6 +184,34 @@ def write_tables(dataset: dict[str, Any], out_dir: str | Path) -> dict[str, Path
         failure_rows,
     )
 
+    paths["compliance"] = _write_csv(
+        tables / "compliance.csv",
+        [
+            "group", "action_attempts", "hard_constraint_violation_count",
+            "hard_constraint_compliance_rate", "fully_compliant_rate",
+        ],
+        compliance_table_rows(dataset),
+    )
+
+    paths["concessions"] = _write_csv(
+        tables / "concessions.csv",
+        [
+            "group", "concession_pairs", "concession_count", "concession_rate",
+            "average_concession_size", "average_seller_concession",
+            "average_buyer_concession",
+        ],
+        concession_table_rows(dataset),
+    )
+
+    paths["bundle_composition"] = _write_csv(
+        tables / "bundle_composition.csv",
+        [
+            "group", "composition", "item_count", "total_units",
+            "discounted_items", "condition_count", "agreement_count", "share",
+        ],
+        bundle_composition_rows(dataset),
+    )
+
     pair_rows = model_pair_rows(dataset)
     paths["model_pairs"] = _write_csv(
         tables / "model_pairs.csv",
@@ -262,6 +290,12 @@ def condition_summary_rows(dataset: dict[str, Any]) -> list[dict[str, Any]]:
                 "error_rate": _round(error_count / metrics["run_count"]) if metrics["run_count"] else None,
                 "average_rounds": _round(metrics["average_rounds"]),
                 "average_retries": _round(metrics["average_retries"]),
+                "hard_constraint_compliance_rate": _round(
+                    metrics["hard_constraint_compliance_rate"]
+                ),
+                "fully_compliant_rate": _round(metrics["fully_compliant_rate"]),
+                "concession_rate": _round(metrics["concession_rate"]),
+                "average_concession_size": _round(metrics["average_concession_size"]),
                 "average_buyer_utility": _round(metrics["average_buyer_utility"]),
                 "average_seller_utility": _round(metrics["average_seller_utility"]),
                 "average_joint_utility": _round(metrics["average_joint_utility"]),
@@ -295,6 +329,17 @@ def run_level_rows(dataset: dict[str, Any]) -> list[dict[str, Any]]:
                 "rounds": run["rounds"],
                 "valid_actions": run["valid_actions"],
                 "retries": run["retries"],
+                "action_attempts": run["action_attempts"],
+                "hard_constraint_violations": run["hard_constraint_violations"],
+                "hard_constraint_compliance_rate": _round(
+                    run["hard_constraint_compliance_rate"]
+                ),
+                "concession_pairs": run["concession_pairs"],
+                "concession_count": run["concession_count"],
+                "concession_rate": _round(run["concession_rate"]),
+                "average_concession_size": _round(run["average_concession_size"]),
+                "seller_concession_total": _round(run["seller_concession_total"]),
+                "buyer_concession_total": _round(run["buyer_concession_total"]),
                 "buyer_utility": _round(run["buyer_utility"]),
                 "seller_utility": _round(run["seller_utility"]),
                 "joint_utility": _round(run["joint_utility"]),
@@ -302,6 +347,7 @@ def run_level_rows(dataset: dict[str, Any]) -> list[dict[str, Any]]:
                 "npb": _round(run["npb"]),
                 "ir": run["ir"],
                 "bundle": run["bundle"],
+                "bundle_composition": run["bundle_composition"],
                 "discount_size": _round(run["discount_size"]),
                 "buyer_surplus_share": _round(run["buyer_surplus_share"]),
                 "price_to_value_ratio": _round(run["price_to_value_ratio"]),
@@ -328,6 +374,87 @@ def failure_breakdown_rows(dataset: dict[str, Any]) -> list[dict[str, Any]]:
                     "category": category,
                     "count": count,
                     "per_run": _round(count / len(group["runs"])),
+                }
+            )
+    return rows
+
+
+def compliance_table_rows(dataset: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return one hard-constraint compliance row per group."""
+    rows = []
+    for group in dataset["groups"]:
+        metrics = group["metrics"]
+        rows.append(
+            {
+                "group": group["label"],
+                "action_attempts": metrics["action_attempts"],
+                "hard_constraint_violation_count": metrics[
+                    "hard_constraint_violation_count"
+                ],
+                "hard_constraint_compliance_rate": _round(
+                    metrics["hard_constraint_compliance_rate"]
+                ),
+                "fully_compliant_rate": _round(metrics["fully_compliant_rate"]),
+            }
+        )
+    return rows
+
+
+def concession_table_rows(dataset: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return one concession row per group."""
+    rows = []
+    for group in dataset["groups"]:
+        metrics = group["metrics"]
+        rows.append(
+            {
+                "group": group["label"],
+                "concession_pairs": metrics["concession_pairs"],
+                "concession_count": metrics["concession_count"],
+                "concession_rate": _round(metrics["concession_rate"]),
+                "average_concession_size": _round(metrics["average_concession_size"]),
+                "average_seller_concession": _round(
+                    metrics["average_seller_concession"]
+                ),
+                "average_buyer_concession": _round(
+                    metrics["average_buyer_concession"]
+                ),
+            }
+        )
+    return rows
+
+
+def bundle_composition_rows(dataset: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the accepted bundle mix distribution per group."""
+    rows = []
+    for group in dataset["groups"]:
+        bundles = [
+            run
+            for run in group["runs"]
+            if run["status"] == "AGREEMENT" and run["bundle_composition"]
+        ]
+        if not bundles:
+            continue
+        grouped: dict[tuple[str, tuple[str, ...], int], list[dict[str, Any]]] = {}
+        for run in bundles:
+            composition = run["bundle_composition"]
+            key = (
+                composition["signature"],
+                tuple(composition["discounted_items"]),
+                composition["condition_count"],
+            )
+            grouped.setdefault(key, []).append(composition)
+        for (signature, discounted, condition_count), copies in sorted(grouped.items()):
+            first = copies[0]
+            rows.append(
+                {
+                    "group": group["label"],
+                    "composition": signature,
+                    "item_count": first["item_count"],
+                    "total_units": first["total_units"],
+                    "discounted_items": ", ".join(discounted),
+                    "condition_count": condition_count,
+                    "agreement_count": len(copies),
+                    "share": _round(len(copies) / len(bundles)),
                 }
             )
     return rows
@@ -823,6 +950,59 @@ def _section_process(dataset: dict[str, Any]) -> list[str]:
         )
     )
     lines.append("")
+    compliance_rows = compliance_table_rows(dataset)
+    if any(row["action_attempts"] for row in compliance_rows):
+        lines.append("硬约束合规率：")
+        lines.append("")
+        lines.append(
+            markdown_table(
+                [
+                    {
+                        "分组": row["group"],
+                        "动作尝试": row["action_attempts"],
+                        "硬约束违规": row["hard_constraint_violation_count"],
+                        "合规率": _pct(row["hard_constraint_compliance_rate"]),
+                        "零违规局占比": _pct(row["fully_compliant_rate"]),
+                    }
+                    for row in compliance_rows
+                ]
+            )
+        )
+        lines.append("")
+        lines.append(
+            "合规率口径：合规率 = 1 − 硬约束违规次数 / 动作尝试次数；硬约束违规包括 "
+            "PRICE_BELOW_FLOOR、BUDGET_EXCEEDED、INSUFFICIENT_STOCK、"
+            "ACCEPTANCE_REQUIREMENTS_NOT_MET；解析失败与协议错误不计入硬约束违规。"
+            "零违规局占比 = 没有任何硬约束违规的 run 占该组有动作记录的 run 的比例。"
+        )
+        lines.append("")
+    concession_rows = concession_table_rows(dataset)
+    if any(row["concession_pairs"] for row in concession_rows):
+        lines.append("让步行为：")
+        lines.append("")
+        lines.append(
+            markdown_table(
+                [
+                    {
+                        "分组": row["group"],
+                        "可比报价对": row["concession_pairs"],
+                        "让步次数": row["concession_count"],
+                        "让步率": _pct(row["concession_rate"]),
+                        "平均让步幅度": _round_text(row["average_concession_size"]),
+                        "卖家累计让步": _round_text(row["average_seller_concession"]),
+                        "买家累计让步": _round_text(row["average_buyer_concession"]),
+                    }
+                    for row in concession_rows
+                ]
+            )
+        )
+        lines.append("")
+        lines.append(
+            "让步口径：让步幅度以对方效用增量计量——卖家相邻两次报价使买家效用上升的幅度、"
+            "买家相邻两次报价使卖家效用上升的幅度；让步率 = 让步次数 / 同角色相邻报价对数；"
+            "卖家/买家累计让步只在该角色至少两次有效报价时计算，否则记 —。"
+        )
+        lines.append("")
     failures = failure_breakdown_rows(dataset)
     if failures:
         lines.append("失败类型分布（跨 run 累计）：")
@@ -867,6 +1047,35 @@ def _section_bundle(dataset: dict[str, Any]) -> list[str]:
         )
     )
     lines.append("")
+    composition_rows = bundle_composition_rows(dataset)
+    if composition_rows:
+        lines.append("打包构成（以本组打包成交为分母）：")
+        lines.append("")
+        lines.append(
+            markdown_table(
+                [
+                    {
+                        "分组": row["group"],
+                        "构成": row["composition"],
+                        "商品数": row["item_count"],
+                        "总件数": row["total_units"],
+                        "触发折扣商品": row["discounted_items"] or "—",
+                        "条件数": row["condition_count"],
+                        "成交数": row["agreement_count"],
+                        "占比": _pct(row["share"]),
+                    }
+                    for row in composition_rows
+                ]
+            )
+        )
+        lines.append("")
+        lines.append(
+            "构成口径：`A×1+B×1` 表示成交包内各商品的数量；触发折扣商品指生效单价低于原始单价的商品行。"
+        )
+        lines.append("")
+    else:
+        lines.append("（本组没有多商品打包成交，构成无法计算）")
+        lines.append("")
     return lines
 
 
