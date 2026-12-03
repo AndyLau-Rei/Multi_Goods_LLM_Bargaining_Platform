@@ -10,3 +10,4 @@ results/*.db
 *.db-journal
 
 .env
+.qoder/
