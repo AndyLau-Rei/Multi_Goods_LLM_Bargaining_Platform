@@ -10,6 +10,7 @@ from pathlib import Path
 from .experiments import ExperimentRunner, compare_experiment_configs
 from .metrics import calculate_metrics, format_failure_report, generate_failure_report
 from .provider_factory import create_role_adapters, resolve_models
+from .reporting import generate_report
 from .runner import run_llm_negotiation
 from .scenario import load_scenario
 from .storage import Event, export_run_to_jsonl, load_run_from_sqlite, replay_run
@@ -86,6 +87,29 @@ def _parser() -> argparse.ArgumentParser:
     export.add_argument("--run-id", required=True, help="Persisted run ID.")
     export.add_argument("--output", required=True, help="Destination JSONL file.")
     export.add_argument("--db-path", default=None, help="SQLite input path.")
+
+    report = commands.add_parser(
+        "report", help="Generate tables, figures, and a Markdown analysis report."
+    )
+    report.add_argument("--db-path", default=None, help="SQLite input path.")
+    report.add_argument(
+        "--out", default="results/report", help="Output directory (default: results/report)."
+    )
+    report.add_argument(
+        "--config", action="append", default=[],
+        help="Experiment config JSON used to label conditions (repeatable).",
+    )
+    report.add_argument(
+        "--group-by", choices=("auto", "condition", "scenario_model"), default="auto",
+        help="How runs are grouped in tables and figures.",
+    )
+    report.add_argument(
+        "--condition-id", action="append", default=None,
+        help="Restrict the report to one condition ID (repeatable).",
+    )
+    report.add_argument(
+        "--no-figures", action="store_true", help="Skip PNG figure rendering."
+    )
 
     return parser
 
@@ -165,6 +189,25 @@ def main(argv: list[str] | None = None) -> int:
             run = load_run_from_sqlite(args.run_id, database)
             export_run_to_jsonl(args.run_id, _events_from_run(run), Path(args.output))
             print(f"Exported {len(run['events'])} events to {args.output}")
+            return 0
+        if args.command == "report":
+            result = generate_report(
+                database,
+                args.out,
+                config_paths=args.config,
+                condition_ids=args.condition_id,
+                group_by=args.group_by,
+                render_figures=not args.no_figures,
+            )
+            print(f"Report written to {result['report']}")
+            print(
+                f"Groups: {len(result['groups'])}; tables: {len(result['tables'])}; "
+                f"figures: {len(result['figures'])}"
+            )
+            for entry in result["skipped_figures"]:
+                print(f"Skipped figure {entry['id']}: {entry['reason']}")
+            if result["factors"]:
+                print("Factors: " + ", ".join(result["factors"]))
             return 0
     except (OSError, KeyError, ValueError, RuntimeError) as exc:
         print(f"ERROR: {exc}")

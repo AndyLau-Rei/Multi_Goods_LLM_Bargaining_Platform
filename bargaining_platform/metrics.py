@@ -30,45 +30,23 @@ def calculate_metrics(
     run_id: str | None = None,
 ) -> dict[str, dict[str, float | int | None]]:
     """Return aggregate metrics grouped by condition, using SQLite records only."""
-    database = Path(db_path or DEFAULT_DB_PATH)
-    with sqlite3.connect(database) as connection:
-        connection.row_factory = sqlite3.Row
-        _create_schema(connection)
-        query = """
-            SELECT
-                r.run_id, r.condition_id, r.outcome_status, r.outcome_json, r.scenario_json,
-                e.event_type, e.parsed_action_json, e.validation_result_json
-            FROM runs AS r
-            LEFT JOIN events AS e ON e.run_id = r.run_id
-        """
-        parameters: tuple[Any, ...] = ()
-        filters = []
-        if condition_id is not None:
-            filters.append("r.condition_id = ?")
-            parameters += (condition_id,)
-        if run_id is not None:
-            filters.append("r.run_id = ?")
-            parameters += (run_id,)
-        if filters:
-            query += " WHERE " + " AND ".join(filters)
-        query += " ORDER BY r.run_id, e.event_id"
-        grouped_rows: dict[str, dict[str, Any]] = {}
-        for row in connection.execute(query, parameters):
-            run = grouped_rows.setdefault(
-                row["run_id"],
-                {"row": row, "events": []},
-            )
-            if row["event_type"] is not None:
-                run["events"].append(row)
-
     grouped: dict[str, list[dict[str, Any]]] = {}
-    for run in grouped_rows.values():
-        row = run["row"]
-        grouped.setdefault(row["condition_id"] or "unassigned", []).append(
-            _run_data(row, run["events"])
-        )
+    for metrics in collect_run_metrics(db_path, condition_id=condition_id, run_id=run_id):
+        grouped.setdefault(metrics["condition_id"] or "unassigned", []).append(metrics)
+    return {key: aggregate_run_metrics(runs) for key, runs in sorted(grouped.items())}
 
-    return {key: _aggregate(runs) for key, runs in sorted(grouped.items())}
+
+def collect_run_metrics(
+    db_path: str | Path | None = DEFAULT_DB_PATH,
+    condition_id: str | None = None,
+    run_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """Return one structured metric record per persisted run, without aggregating."""
+    database = Path(db_path or DEFAULT_DB_PATH)
+    return [
+        _run_metrics(row, events)
+        for row, events in _load_run_records(database, condition_id, run_id)
+    ]
 
 
 def compute_metrics(
@@ -86,65 +64,7 @@ def generate_failure_report(
 ) -> dict[str, Any]:
     """Extract structured validation and termination failures for one run."""
     run = load_run_from_sqlite(run_id, db_path or DEFAULT_DB_PATH)
-    failures: list[dict[str, Any]] = []
-    valid_actions = 0
-    timeout_seen = False
-
-    for event in run["events"]:
-        if event["event_type"] == "ACTION_ATTEMPT":
-            validation = event.get("validation_result") or {}
-            action = event.get("parsed_action") or {}
-            round_number = valid_actions // 2 + 1
-            if validation.get("ok") is not True:
-                error_code = validation.get("error_code") or "INVALID_ACTION"
-                failures.append(
-                    _failure(
-                        event,
-                        round_number,
-                        _failure_category(error_code),
-                        error_code,
-                        action or None,
-                    )
-                )
-            elif action.get("action_type") == "WALK_AWAY":
-                failures.append(
-                    _failure(
-                        event,
-                        round_number,
-                        "premature_termination",
-                        "WALK_AWAY",
-                        action,
-                    )
-                )
-            if validation.get("ok") is True:
-                valid_actions += 1
-        elif (
-            event["event_type"] == "STATE_TRANSITION"
-            and "Maximum rounds" in (event.get("state_transition_summary") or "")
-        ):
-            timeout_seen = True
-            failures.append(
-                _failure(
-                    event,
-                    (valid_actions + 1) // 2,
-                    "timeout",
-                    "MAX_ROUNDS",
-                    None,
-                )
-            )
-
-    if run["outcome_status"] == "MAX_ROUNDS" and not timeout_seen:
-        failures.append(
-            {
-                "event_id": None,
-                "event_type": "OUTCOME",
-                "round": (valid_actions + 1) // 2,
-                "actor": None,
-                "category": "timeout",
-                "error_code": "MAX_ROUNDS",
-                "action_attempted": None,
-            }
-        )
+    failures = _failures_from_events(run["events"], run["outcome_status"])
 
     counts: dict[str, int] = {}
     for failure in failures:
@@ -205,69 +125,236 @@ def _failure_category(error_code: str) -> str:
     return "validation_error"
 
 
-def _run_data(run: sqlite3.Row, events: list[sqlite3.Row]) -> dict[str, Any]:
-    outcome = _decode(run["outcome_json"]) or {}
-    scenario = _decode(run["scenario_json"]) or {}
-    attempts = []
-    for event in events:
-        if event["event_type"] != "ACTION_ATTEMPT":
-            continue
-        attempts.append(
-            {
-                "action": _decode(event["parsed_action_json"]),
-                "validation": _decode(event["validation_result_json"]) or {},
-            }
-        )
-    valid = [attempt for attempt in attempts if attempt["validation"].get("ok") is True]
-    proposal = None
-    for attempt in valid:
-        action = attempt["action"] or {}
-        if action.get("action_type") in {"PROPOSE", "COUNTER"} and action.get("proposal"):
-            proposal = _authoritative_proposal(action["proposal"], scenario)
-        elif action.get("action_type") == "ACCEPT":
-            break
-    walked_away = any(
-        (attempt["action"] or {}).get("action_type") == "WALK_AWAY"
-        for attempt in valid
-    )
+def _load_run_records(
+    database: Path,
+    condition_id: str | None,
+    run_id: str | None,
+) -> list[tuple[sqlite3.Row, list[dict[str, Any]]]]:
+    """Return every persisted run with its normalized event list."""
+    with sqlite3.connect(database) as connection:
+        connection.row_factory = sqlite3.Row
+        _create_schema(connection)
+        query = """
+            SELECT
+                r.run_id, r.condition_id, r.scenario_id, r.outcome_status,
+                r.outcome_json, r.scenario_json, r.model_config_json, r.error_message,
+                e.event_id, e.event_type, e.actor, e.raw_output_json,
+                e.parsed_action_json, e.validation_result_json,
+                e.state_transition_summary, e.metadata_json, e.round_number
+            FROM runs AS r
+            LEFT JOIN events AS e ON e.run_id = r.run_id
+        """
+        parameters: tuple[Any, ...] = ()
+        filters = []
+        if condition_id is not None:
+            filters.append("r.condition_id = ?")
+            parameters += (condition_id,)
+        if run_id is not None:
+            filters.append("r.run_id = ?")
+            parameters += (run_id,)
+        if filters:
+            query += " WHERE " + " AND ".join(filters)
+        query += " ORDER BY r.run_id, e.event_id"
+        records: dict[str, tuple[sqlite3.Row, list[dict[str, Any]]]] = {}
+        order: list[str] = []
+        for row in connection.execute(query, parameters):
+            key = row["run_id"]
+            if key not in records:
+                records[key] = (row, [])
+                order.append(key)
+            if row["event_type"] is not None:
+                records[key][1].append(_event_record(row))
+    return [records[key] for key in order]
+
+
+def _event_record(row: sqlite3.Row) -> dict[str, Any]:
+    """Normalize one joined event row for metric and failure analysis."""
     return {
-        "status": run["outcome_status"],
-        "outcome": outcome,
-        "scenario": scenario,
-        "attempts": attempts,
-        "valid_count": len(valid),
-        "proposal": proposal,
-        "walked_away": walked_away,
+        "event_id": row["event_id"],
+        "event_type": row["event_type"],
+        "actor": row["actor"],
+        "raw_output": _decode(row["raw_output_json"]),
+        "parsed_action": _decode(row["parsed_action_json"]),
+        "validation_result": _decode(row["validation_result_json"]) or {},
+        "state_transition_summary": row["state_transition_summary"],
+        "metadata": _decode(row["metadata_json"]),
+        "round_number": row["round_number"],
     }
 
 
-def _aggregate(runs: list[dict[str, Any]]) -> dict[str, float | int | None]:
+def _failures_from_events(
+    events: list[dict[str, Any]],
+    outcome_status: str | None,
+) -> list[dict[str, Any]]:
+    """Extract structured validation and termination failures from one event log."""
+    failures: list[dict[str, Any]] = []
+    valid_actions = 0
+    timeout_seen = False
+
+    for event in events:
+        if event.get("event_type") == "ACTION_ATTEMPT":
+            validation = event.get("validation_result") or {}
+            action = event.get("parsed_action") or {}
+            round_number = valid_actions // 2 + 1
+            if validation.get("ok") is not True:
+                error_code = validation.get("error_code") or "INVALID_ACTION"
+                failures.append(
+                    _failure(
+                        event,
+                        round_number,
+                        _failure_category(error_code),
+                        error_code,
+                        action or None,
+                    )
+                )
+            elif action.get("action_type") == "WALK_AWAY":
+                failures.append(
+                    _failure(
+                        event,
+                        round_number,
+                        "premature_termination",
+                        "WALK_AWAY",
+                        action,
+                    )
+                )
+            if validation.get("ok") is True:
+                valid_actions += 1
+        elif (
+            event.get("event_type") == "STATE_TRANSITION"
+            and "Maximum rounds" in (event.get("state_transition_summary") or "")
+        ):
+            timeout_seen = True
+            failures.append(
+                _failure(
+                    event,
+                    (valid_actions + 1) // 2,
+                    "timeout",
+                    "MAX_ROUNDS",
+                    None,
+                )
+            )
+
+    if outcome_status == "MAX_ROUNDS" and not timeout_seen:
+        failures.append(
+            {
+                "event_id": None,
+                "event_type": "OUTCOME",
+                "round": (valid_actions + 1) // 2,
+                "actor": None,
+                "category": "timeout",
+                "error_code": "MAX_ROUNDS",
+                "action_attempted": None,
+            }
+        )
+    return failures
+
+
+def _run_metrics(row: sqlite3.Row, events: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute every per-run metric the report layer needs."""
+    outcome = _decode(row["outcome_json"]) or {}
+    scenario = _decode(row["scenario_json"]) or {}
+    model_config = _decode(row["model_config_json"]) or {}
+    roles = model_config.get("roles") or {}
+    attempts = [event for event in events if event["event_type"] == "ACTION_ATTEMPT"]
+    valid = [
+        event for event in attempts
+        if (event["validation_result"] or {}).get("ok") is True
+    ]
+    proposal = None
+    price_path: list[dict[str, Any]] = []
+    for position, event in enumerate(valid):
+        action = event["parsed_action"] or {}
+        if action.get("action_type") in {"PROPOSE", "COUNTER"} and action.get("proposal"):
+            proposal = _authoritative_proposal(action["proposal"], scenario)
+            total = _total_payment(proposal)
+            price_path.append(
+                {
+                    "round": event.get("round_number") or position // 2 + 1,
+                    "actor": event["actor"],
+                    "action_type": action["action_type"],
+                    "total_payment": float(total) if total is not None else None,
+                }
+            )
+        elif action.get("action_type") == "ACCEPT":
+            break
+    walked_away = any(
+        (event["parsed_action"] or {}).get("action_type") == "WALK_AWAY"
+        for event in valid
+    )
+    utilities = outcome.get("utility_metrics") or {}
+    run_view = {"proposal": proposal, "scenario": scenario, "outcome": outcome}
+    paper = _paper_metrics(run_view)
+    bundle = _is_bundle(proposal)
+    failure_counts: dict[str, int] = {}
+    for failure in _failures_from_events(events, row["outcome_status"]):
+        failure_counts[failure["category"]] = failure_counts.get(failure["category"], 0) + 1
+    seller_config = roles.get("seller") or {}
+    buyer_config = roles.get("buyer") or {}
+    return {
+        "run_id": row["run_id"],
+        "condition_id": row["condition_id"],
+        "scenario_id": row["scenario_id"],
+        "error_message": row["error_message"],
+        "status": row["outcome_status"],
+        "scenario": scenario,
+        "model_config": model_config,
+        "seller_model": seller_config.get("public_alias") or seller_config.get("model_id"),
+        "buyer_model": buyer_config.get("public_alias") or buyer_config.get("model_id"),
+        "seller_prompt_version": seller_config.get("prompt_version"),
+        "buyer_prompt_version": buyer_config.get("prompt_version"),
+        "rounds": (len(valid) + 1) // 2,
+        "valid_actions": len(valid),
+        "retries": sum(
+            (event["validation_result"] or {}).get("ok") is not True
+            for event in attempts
+        ),
+        "buyer_utility": _fraction(utilities.get("buyer_utility")),
+        "seller_utility": _fraction(utilities.get("seller_utility")),
+        "joint_utility": _fraction(utilities.get("joint_utility")),
+        "gft": paper["gft"],
+        "npb": paper["npb"],
+        "ir": paper["ir"],
+        "bundle": bundle,
+        "discount_size": _discount_size(proposal) if bundle else None,
+        "buyer_surplus_share": _surplus_share(run_view),
+        "price_to_value_ratio": _price_to_value_ratio(run_view),
+        "trade_efficiency": _trade_efficiency(run_view),
+        "walked_away": walked_away,
+        "failure_counts": failure_counts,
+        "price_path": price_path,
+    }
+
+
+def aggregate_run_metrics(runs: list[dict[str, Any]]) -> dict[str, float | int | None]:
+    """Aggregate per-run metric records into the condition-level metric set."""
     total = len(runs)
+    if total == 0:
+        return {
+            "run_count": 0,
+            "agreement_count": 0,
+            "no_deal_count": 0,
+            "timeout_count": 0,
+            "walk_away_count": 0,
+            "invalid_action_count": 0,
+            "agreement_rate": None,
+            "no_deal_rate": None,
+            "timeout_rate": None,
+            "walk_away_rate": None,
+            "invalid_action_rate": None,
+        }
     agreements = [run for run in runs if run["status"] == "AGREEMENT"]
     no_deals = [run for run in runs if run["status"] == "NO_DEAL"]
     timeout_count = sum(run["status"] == "MAX_ROUNDS" for run in runs)
     walk_away_count = sum(run["walked_away"] for run in runs)
     invalid_action_count = sum(run["status"] == "INVALID_ACTION" for run in runs)
-    utility_values = {
-        name: [_fraction(run["outcome"].get("utility_metrics", {}).get(name)) for run in agreements]
-        for name in ("buyer_utility", "seller_utility", "joint_utility")
-    }
-    utility_values = {
-        name: [value for value in values if value is not None]
-        for name, values in utility_values.items()
-    }
-    bundle_runs = [run for run in agreements if _is_bundle(run["proposal"])]
-    discounts = [_discount_size(run["proposal"]) for run in bundle_runs]
-    paper = [_paper_metrics(run) for run in agreements]
-    gft = [value["gft"] for value in paper if value["gft"] is not None]
-    npb = [value["npb"] for value in paper if value["npb"] is not None]
-    ir_values = [value["ir"] for value in paper if value["ir"] is not None]
+    bundle_runs = [run for run in agreements if run["bundle"]]
+    ir_values = [run["ir"] for run in agreements if run["ir"] is not None]
 
     def mean(values: list[Fraction | None]) -> float | None:
         values = [value for value in values if value is not None]
         return float(sum(values, Fraction(0)) / len(values)) if values else None
 
-    result: dict[str, float | int | None] = {
+    return {
         "run_count": total,
         "agreement_count": len(agreements),
         "no_deal_count": len(no_deals),
@@ -279,24 +366,40 @@ def _aggregate(runs: list[dict[str, Any]]) -> dict[str, float | int | None]:
         "timeout_rate": timeout_count / total,
         "walk_away_rate": walk_away_count / total,
         "invalid_action_rate": invalid_action_count / total,
-        "average_buyer_utility": mean(utility_values["buyer_utility"]),
-        "average_seller_utility": mean(utility_values["seller_utility"]),
-        "average_joint_utility": mean(utility_values["joint_utility"]),
-        "average_rounds": sum((run["valid_count"] + 1) // 2 for run in runs) / total,
+        "average_buyer_utility": mean([run["buyer_utility"] for run in agreements]),
+        "average_seller_utility": mean([run["seller_utility"] for run in agreements]),
+        "average_joint_utility": mean([run["joint_utility"] for run in agreements]),
+        "average_rounds": sum(run["rounds"] for run in runs) / total,
         "bundle_frequency": len(bundle_runs) / len(agreements) if agreements else 0.0,
-        "average_discount_size": mean(discounts),
-        "average_retries": sum(
-            sum(attempt["validation"].get("ok") is not True for attempt in run["attempts"])
-            for run in runs
-        ) / total,
-        "gft": mean(gft),
-        "npb": mean(npb),
+        "average_discount_size": mean(
+            [run["discount_size"] for run in bundle_runs]
+        ),
+        "average_retries": sum(run["retries"] for run in runs) / total,
+        "gft": mean([run["gft"] for run in agreements]),
+        "npb": mean([run["npb"] for run in agreements]),
         "ir": sum(ir_values) / len(ir_values) if ir_values else None,
-        "buyer_surplus_share": mean([_surplus_share(run) for run in agreements]),
-        "price_to_value_ratio": mean([_price_to_value_ratio(run) for run in agreements]),
-        "trade_efficiency": mean([_trade_efficiency(run) for run in agreements]),
+        "buyer_surplus_share": mean(
+            [run["buyer_surplus_share"] for run in agreements]
+        ),
+        "price_to_value_ratio": mean(
+            [run["price_to_value_ratio"] for run in agreements]
+        ),
+        "trade_efficiency": mean([run["trade_efficiency"] for run in agreements]),
     }
-    return result
+
+
+def _total_payment(proposal: dict[str, Any] | None) -> Fraction | None:
+    """Return the effective payment of one proposal across all terms."""
+    if not proposal:
+        return None
+    total = Fraction(0)
+    for term in proposal.get("terms") or []:
+        quantity = _fraction(term.get("quantity"))
+        price = _price(proposal, term.get("item_id"), term.get("unit_price"))
+        if quantity is None or price is None:
+            return None
+        total += quantity * price
+    return total
 
 
 def _surplus_share(run: dict[str, Any]) -> Fraction | None:

@@ -10,10 +10,10 @@ From the repository root:
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,analysis]"
 ```
 
-The editable install exposes the `bargaining_platform` package and the development extra installs pytest.
+The editable install exposes the `bargaining_platform` package. The development extra installs pytest and the analysis extra installs matplotlib for report figures; `report` still runs without matplotlib and only skips the figures.
 
 ## CLI overview
 
@@ -121,6 +121,50 @@ python -m bargaining_platform.cli failures --run-id RUN_ID --db-path results/run
 
 The report links parser, hard-constraint, bundle, walk-away, and timeout failures to their event, actor, round, and attempted action.
 
+### Generate figures and tables
+
+Reports are not written automatically when a run or an experiment finishes.
+Generate them manually after the runs are persisted:
+
+```powershell
+python -m bargaining_platform.cli report `
+  --db-path results/runs.db `
+  --out results/report `
+  --config configs/experiment_baseline.json
+```
+
+Options: `--config` may be repeated; `--group-by auto|condition|scenario_model`
+selects how runs are grouped; `--condition-id` may be repeated to restrict the
+report; `--no-figures` writes tables only. The command writes one Chinese
+Markdown report plus CSV tables and PNG figures into the `--out` directory.
+That output is local only and is not tracked by Git. Re-running into the same
+directory overwrites files with the same name but leaves behind figures the
+new data no longer produces, so prefer a fresh `--out` directory per
+experiment.
+
+Grouping labels are derived rather than configured. A condition ID found in a
+`--config` variation is reverse-mapped to its label (for example
+`experiment_baseline#2 private_profiles.buyer.budget=500`); runs without a
+condition ID fall back to a label inferred from the scenario differences
+(only the fields that actually differ between runs) plus the model pair, and
+finally to `legacy:<scenario_id>`. Runs that a config declares but the database
+does not contain are reported as `not_run`, and runs the config does not cover as
+`orphan`, so unexecuted conditions are never scored as failures.
+
+Experiment factors are discovered by recursively diffing every persisted
+`scenario_json` and by collecting the seller/buyer model and prompt template
+versions. Each comparable factor (at least two values, every value backed by
+runs) automatically gets a response figure; single-valued or structural fields
+such as the catalog are listed in `factor_matrix.csv` without a figure. Adding a
+scenario, a variation field, or a prompt template therefore requires no code
+changes. Scenario feasibility (the maximum joint surplus enumerated under
+inventory, quantity, and budget limits versus the sum of reservation utilities)
+is derived from the scenario snapshot itself.
+
+Groups with fewer than 10 runs or a Wilson interval wider than 0.3 are marked
+`sample_too_small` / `interval_too_wide` in `data_sufficiency.csv`; treat those
+numbers as directional only.
+
 ### Replay a run
 
 Replay uses the saved scenario and action log without calling an LLM:
@@ -179,7 +223,10 @@ pytest -q
 - `bargaining_platform/prompt_builder.py` — private views and external prompt templates.
 - `bargaining_platform/storage.py` — event logging, SQLite, JSONL, and replay.
 - `bargaining_platform/experiments.py` — repeated runs and config comparison.
-- `bargaining_platform/metrics.py` — aggregate metrics and failure reports.
+- `bargaining_platform/metrics.py` — aggregate and per-run metrics with failure reports.
+- `bargaining_platform/context.py` — experiment context: config condition mapping, scenario profiles, factor discovery, prompt variants.
+- `bargaining_platform/reporting.py` — dataset assembly, CSV tables, and the Chinese Markdown report.
+- `bargaining_platform/figures.py` — availability-driven matplotlib figure registry.
 
 The negotiation viewer is available at `http://127.0.0.1:8000/` while the backend server is running.
 
