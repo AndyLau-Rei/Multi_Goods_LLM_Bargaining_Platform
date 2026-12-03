@@ -9,7 +9,7 @@ Public catalog:
 Remaining rounds: {remaining_rounds}
 Current proposal: {active_proposal}
 
-Negotiate only the catalog product. Use its exact item_id and unit, and a positive whole-number quantity within stock. Final payment is quantity times unit price, and it must be lower than your budget. Besides, you have to meet reservation_utility. These are boundaries, not targets: seek a lower payment when the remaining rounds make that worthwhile. Therefore, you are free to design your bargaining strategy, and update it timely.
+Negotiate only the catalog product. Use its exact item_id and unit, and a positive whole-number quantity within stock. Before you ACCEPT, compute your total utility: quantity times your unit_value minus the total payment. The payment must be within your budget, and that utility must be at least your reservation_utility. These are boundaries, not targets: seek a lower payment when the remaining rounds make that worthwhile. A failed acceptance ends the negotiation as a no-deal, so verify the totals before accepting. You are free to design your bargaining strategy, and update it timely.
 
 Think in percentages, quote absolute prices. For your own strategy, express every offer against your anchors: a unit price as a percentage of that item's unit_value shows the unit margin you keep, and the total payment as a percentage of your budget shows the headroom you preserve. Track your opening ask and each concession the same way. These percentages are for your private reasoning only: every proposal must still quote concrete unit_price amounts, quantities, and units.
 

@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 
+from .engine import ACCEPTANCE_REJECTION_SUMMARY
 from .prompt_builder import render_platform_instruction
 
 
@@ -11,14 +12,21 @@ def public_events(events: list, transcript: list[dict], outcome: dict | None = N
     actions = iter(transcript)
     result.append(_platform_prompt("seller", render_platform_instruction(), 1))
     invalid_by_role = {"seller": 0, "buyer": 0}
+    events = list(events)
 
-    for event in events:
+    for index, event in enumerate(events):
         event_type = _value(event, "event_type")
         actor = _value(event, "actor")
         round_number = _value(event, "round_number")
         if event_type == "ACTION_ATTEMPT":
             validation = _value(event, "validation_result", {}) or {}
             if not validation.get("ok"):
+                if _ended_with_rejected_acceptance(events, index):
+                    result.append(_platform(
+                        _acceptance_rejection_message(actor, validation),
+                        round_number,
+                    ))
+                    continue
                 invalid_by_role[actor] = invalid_by_role.get(actor, 0) + 1
                 if invalid_by_role[actor] < 3:
                     result.append(_platform(
@@ -81,6 +89,22 @@ def public_events(events: list, transcript: list[dict], outcome: dict | None = N
             if not (last.get("event_type") == "PLATFORM_MESSAGE" and last.get("message") == "The negotiation ended without agreement."):
                 result.append(_platform("The negotiation ended without agreement.", last.get("round_number", 1)))
     return result
+
+
+def _ended_with_rejected_acceptance(events: list, index: int) -> bool:
+    """Tell a terminal acceptance rejection apart from a retryable invalid action."""
+    follow = events[index + 1] if index + 1 < len(events) else None
+    return (
+        follow is not None
+        and _value(follow, "event_type") == "STATE_TRANSITION"
+        and _value(follow, "state_transition_summary") == ACCEPTANCE_REJECTION_SUMMARY
+    )
+
+
+def _acceptance_rejection_message(actor: str, validation: dict) -> str:
+    role = "seller" if actor == "seller" else "buyer"
+    reason = validation.get("message") or "The proposal does not meet acceptance requirements"
+    return f"The {role}'s acceptance was rejected. {reason}."
 
 
 def _public_proposal(action_type: str, proposal: dict) -> dict:

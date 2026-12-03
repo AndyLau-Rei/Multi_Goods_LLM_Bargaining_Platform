@@ -15,7 +15,7 @@
     },
     "buyer": {
       "unit_value": {"A": 130, "B": 75},
-      "budget": 200,
+      "budget": 500,
       "reservation_utility": 150,
       "allowed_actions": ["ACCEPT", "COUNTER", "WALK_AWAY"]
     }

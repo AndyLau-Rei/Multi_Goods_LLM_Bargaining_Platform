@@ -8,6 +8,9 @@ from .utility import calculate_utilities, validate_reservation_utilities
 from .validator import calculate_effective_totals, parse_action, validate_action
 
 
+ACCEPTANCE_REJECTION_SUMMARY = "Game ended: accepted proposal failed validation"
+
+
 class NegotiationEngine:
     def __init__(self, scenario: dict, event_logger: EventLogger | None = None):
         if scenario["starting_role"] != "seller":
@@ -102,7 +105,7 @@ class NegotiationEngine:
                 self.action_count += 1
                 self.event_logger.append(
                     "STATE_TRANSITION", actor,
-                    state_transition_summary="Game ended: accepted proposal failed validation",
+                    state_transition_summary=ACCEPTANCE_REJECTION_SUMMARY,
                     round_number=action_round,
                 )
                 return result

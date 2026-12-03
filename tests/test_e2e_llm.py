@@ -398,6 +398,10 @@ def test_progress_callback_publishes_only_committed_public_events(tmp_path):
         "round_number": 1,
     }]
     assert [event["event_type"] for event in progress[-1]["events"] if event["event_type"].endswith("_ACTION")] == ["SELLER_ACTION", "BUYER_ACTION"]
+    assert any(
+        event.get("message") == "The previous action was invalid. The originating agent is retrying."
+        for event in progress[1]["events"]
+    )
     assert progress[-1]["events"][-1]["state_transition_summary"] == "Proposal accepted; game ended"
     assert progress[-1]["round_number"] == 1
     serialized = json.dumps(progress)
@@ -412,6 +416,38 @@ def test_progress_callback_publishes_only_committed_public_events(tmp_path):
         "event_id": 2, "actor": "seller", "decision_summary": "seller-only note",
     }]
     assert "seller-only note" not in serialized
+
+
+def test_terminal_acceptance_rejection_is_not_reported_as_a_retry(tmp_path):
+    adapters = {
+        "seller": MockLLMAdapter([
+            json.dumps({"action_type": "PROPOSE", "proposal_id": "e2e-1", "proposal": _proposal()})
+        ]),
+        "buyer": MockLLMAdapter([json.dumps({"action_type": "ACCEPT", "proposal_id": "e2e-1"})]),
+    }
+    progress = []
+
+    engine = run_llm_negotiation(
+        load_scenario("scenarios/shop_bundle.json"), adapters,
+        run_id="accept-rejected", db_path=tmp_path / "runs.db",
+        progress_callback=progress.append,
+    )
+
+    assert engine.state.outcome.status == "NO_DEAL"
+    events = progress[-1]["events"]
+    messages = [
+        event["message"] for event in events if event["event_type"] == "PLATFORM_MESSAGE"
+    ]
+    assert (
+        "The buyer's acceptance was rejected. "
+        "The proposal does not meet acceptance requirements."
+    ) in messages
+    assert not any("previous action was invalid" in message for message in messages)
+    assert any(
+        event.get("state_transition_summary")
+        == "Game ended: accepted proposal failed validation"
+        for event in events
+    )
 
 
 def test_role_history_is_incremental_and_decision_summaries_stay_private(tmp_path):

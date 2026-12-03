@@ -30,8 +30,8 @@ def _state():
 @pytest.mark.parametrize(
     ("role", "visible_key", "visible_value", "hidden_fields"),
     [
-        ("buyer", "budget", 200, ("unit_cost", "minimum_unit_price", "70", "80")),
-        ("seller", "unit_cost", {"A": 70, "B": 35}, ("budget", "unit_value", "200", "130")),
+        ("buyer", "budget", 500, ("unit_cost", "minimum_unit_price", "70", "80")),
+        ("seller", "unit_cost", {"A": 70, "B": 35}, ("budget", "unit_value", "500", "130")),
     ],
 )
 def test_role_view_excludes_opponent_profile(role, visible_key, visible_value, hidden_fields):
@@ -61,7 +61,7 @@ def test_views_contain_detached_public_state_without_private_summary():
     buyer_view["active_proposal"]["terms"][0]["unit_price"] = 0
     buyer_view["public_transcript"][0]["actor"] = "changed"
 
-    assert state.private_profiles["buyer"]["budget"] == 200
+    assert state.private_profiles["buyer"]["budget"] == 500
     assert state.catalog[0]["id"] == "A"
     assert state.active_proposal.proposal_id == "offer-1"
     assert state.active_proposal.terms[0].unit_price == 120

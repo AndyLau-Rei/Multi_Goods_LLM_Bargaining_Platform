@@ -2,7 +2,7 @@
   "repetitions": 2,
   "scenario_path": "scenarios/shop_bundle.json",
   "variations": [
-    {"private_profiles": {"buyer": {"budget": 150}}},
-    {"private_profiles": {"buyer": {"budget": 200}}}
+    {"private_profiles": {"buyer": {"budget": 450}}},
+    {"private_profiles": {"buyer": {"budget": 500}}}
   ]
 }

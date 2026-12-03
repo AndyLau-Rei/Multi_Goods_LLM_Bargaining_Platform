@@ -202,23 +202,17 @@ def run_llm_negotiation(
                 elif role == "buyer":
                     recipient.messages.append({"role": "user", "content": update})
         if isinstance(result, ValidationResult) and not result.ok:
-            if engine.state.outcome is None and engine.state.current_actor != role:
-                agents[engine.state.current_actor].messages.append({
-                    "role": "user",
-                    "content": "The latest proposal could not be accepted. Review its terms and counter or walk away.",
-                })
-            else:
+            if engine.state.outcome is None:
                 agent.report_validation(result)
-                if engine.state.outcome is None:
-                    engine.state.invalid_attempts += 1
-                    if engine.state.invalid_attempts >= _MAX_INVALID_ACTION_ATTEMPTS:
-                        engine.state.outcome = Outcome("INVALID_ACTION")
-                        engine.event_logger.append(
-                            "STATE_TRANSITION",
-                            role,
-                            state_transition_summary="Game ended: invalid action retry exhausted",
-                            round_number=engine.state.round_number,
-                        )
+                engine.state.invalid_attempts += 1
+                if engine.state.invalid_attempts >= _MAX_INVALID_ACTION_ATTEMPTS:
+                    engine.state.outcome = Outcome("INVALID_ACTION")
+                    engine.event_logger.append(
+                        "STATE_TRANSITION",
+                        role,
+                        state_transition_summary="Game ended: invalid action retry exhausted",
+                        round_number=engine.state.round_number,
+                    )
         if progress_callback is not None:
             progress_callback({
                 "round_number": engine.state.round_number,
