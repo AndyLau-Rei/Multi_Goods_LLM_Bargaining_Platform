@@ -250,3 +250,32 @@ def test_metrics_recompute_decimal_bundle_prices_authoritatively(tmp_path):
     assert record["discount_size"] == Fraction("20.25")
     assert record["bundle_composition"]["discounted_items"] == ["A"]
     assert record["price_path"][0]["total_payment"] == pytest.approx(160.5)
+
+
+def test_metrics_count_quantity_limit_and_reservation_as_hard_constraints(tmp_path):
+    scenario = _scenario()
+    scenario["private_profiles"]["buyer"]["reservation_utility"] = 100
+    engine = NegotiationEngine(scenario)
+    over_limit = Proposal(
+        "over-limit", "all_or_nothing",
+        [Term("purchase", "A", 6, 90, unit="piece")],
+        [], "", {"A": 90}, {"A": 90},
+    )
+    low_surplus = Proposal(
+        "low-surplus", "all_or_nothing",
+        [Term("purchase", "A", 1, 120, unit="piece")],
+        [], "", {"A": 120}, {"A": 120},
+    )
+    assert engine.step(Action("PROPOSE", over_limit.proposal_id, over_limit)).error_code == "QUANTITY_LIMIT_EXCEEDED"
+    engine.step(Action("PROPOSE", low_surplus.proposal_id, low_surplus))
+    assert engine.step(Action("ACCEPT", low_surplus.proposal_id)).error_code == "RESERVATION_UTILITY_NOT_MET"
+    database = tmp_path / "hard-constraints.db"
+    save_run_to_sqlite(
+        "hc-run", scenario, engine.state.outcome,
+        engine.event_logger.events, database, condition_id="hc",
+    )
+
+    [record] = collect_run_metrics(database, run_id="hc-run")
+    assert record["hard_constraint_violations"] == 2
+    assert record["failure_counts"]["hard_constraint"] == 2
+    assert record["fully_compliant"] is False

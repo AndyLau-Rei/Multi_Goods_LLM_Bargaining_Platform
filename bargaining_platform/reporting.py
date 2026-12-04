@@ -972,6 +972,7 @@ def _section_process(dataset: dict[str, Any]) -> list[str]:
         lines.append(
             "合规率口径：合规率 = 1 − 硬约束违规次数 / 动作尝试次数；硬约束违规包括 "
             "PRICE_BELOW_FLOOR、BUDGET_EXCEEDED、INSUFFICIENT_STOCK、"
+            "QUANTITY_LIMIT_EXCEEDED、RESERVATION_UTILITY_NOT_MET、"
             "ACCEPTANCE_REQUIREMENTS_NOT_MET；解析失败与协议错误不计入硬约束违规。"
             "零违规局占比 = 没有任何硬约束违规的 run 占该组有动作记录的 run 的比例。"
         )
