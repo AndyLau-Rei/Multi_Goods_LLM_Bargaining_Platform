@@ -28,7 +28,7 @@ def public_events(events: list, transcript: list[dict], outcome: dict | None = N
                     ))
                     continue
                 invalid_by_role[actor] = invalid_by_role.get(actor, 0) + 1
-                if invalid_by_role[actor] < 3:
+                if invalid_by_role[actor] < 5:
                     result.append(_platform(
                         "The previous action was invalid. The originating agent is retrying.",
                         round_number,

@@ -5,6 +5,7 @@ import sqlite3
 import pytest
 
 from bargaining_platform.model_adapter import AdapterError, GenerationResult, MockLLMAdapter
+from bargaining_platform.public_events import public_events
 from bargaining_platform.runner import run_llm_negotiation
 from bargaining_platform.scenario import load_scenario
 from bargaining_platform.storage import load_run_from_sqlite, replay_run
@@ -211,6 +212,13 @@ def test_invalid_output_retry_exhaustion_ends_invalid_action(tmp_path):
     assert engine.event_logger.events[-1].state_transition_summary == (
         "Game ended: invalid action retry exhausted"
     )
+    rendered = public_events(
+        engine.event_logger.events, engine.state.public_transcript, engine.state.outcome.to_dict()
+    )
+    assert sum(
+        event.get("message") == "The previous action was invalid. The originating agent is retrying."
+        for event in rendered
+    ) == 4
     assert replay_run("invalid-retry-exhaustion", tmp_path / "runs.db").outcome.status == "INVALID_ACTION"
 
 
