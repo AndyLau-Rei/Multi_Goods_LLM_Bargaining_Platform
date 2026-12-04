@@ -94,11 +94,23 @@ def render_prompt(
     )
 
 
-def render_platform_instruction(public_action: dict | None = None) -> str:
+def render_platform_instruction(
+    public_action: dict | None = None,
+    *,
+    remaining_rounds: int | None = None,
+) -> str:
     """Render a platform message for the opening turn or a public proposal."""
     if public_action is None:
+        if remaining_rounds is not None:
+            return (
+                f"Remaining rounds: {remaining_rounds}. "
+                "Please make the opening proposal now. Output exactly one valid JSON action."
+            )
         return "Please make the opening proposal now. Output exactly one valid JSON action."
+    rounds_suffix = (
+        f" (remaining rounds: {remaining_rounds})" if remaining_rounds is not None else ""
+    )
     return (
-        "The following proposal is now public. Review it and choose "
+        f"The following proposal is now public{rounds_suffix}. Review it and choose "
         "COUNTER, ACCEPT, or WALK_AWAY.\n\n" + _prompt_json(public_action)
     )

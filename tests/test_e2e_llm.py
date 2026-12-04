@@ -501,6 +501,7 @@ def test_role_history_is_incremental_and_decision_summaries_stay_private(tmp_pat
     assert "BUYER VIEW" in buyer_instruction and '"A": 131' in buyer_instruction
     assert '"A": 71' not in buyer_instruction
     assert seller.prompts[1][0]["content"] == seller_instruction
+    assert [m["role"] for m in buyer.prompts[1]] == ["system", "user", "assistant", "user"]
     seller_context = json.dumps(seller.prompts[1])
     assert "buyer private strategy" not in seller_context
     assert "seller private strategy" in seller_context
@@ -547,3 +548,39 @@ def test_role_history_is_incremental_and_decision_summaries_stay_private(tmp_pat
     assert "seller private strategy" not in json.dumps(engine.state.public_transcript)
     assert "buyer private strategy" not in json.dumps(engine.state.public_transcript)
     assert engine.state.outcome.status == "AGREEMENT"
+
+
+def test_turn_updates_include_current_remaining_rounds(tmp_path):
+    scenario = _scenario()
+    offer = _proposal()
+
+    class CapturingAdapter(MockLLMAdapter):
+        def __init__(self, responses):
+            super().__init__(responses)
+            self.prompts = []
+
+        def generate(self, prompt, action_schema):
+            self.prompts.append([dict(message) for message in prompt])
+            return super().generate(prompt, action_schema)
+
+    seller = CapturingAdapter([
+        json.dumps({"action_type": "PROPOSE", "proposal": offer}),
+        json.dumps({"action_type": "COUNTER", "proposal": offer}),
+    ])
+    buyer = CapturingAdapter([
+        json.dumps({"action_type": "COUNTER", "proposal": offer}),
+        json.dumps({"action_type": "ACCEPT"}),
+    ])
+
+    engine = run_llm_negotiation(
+        scenario,
+        {"seller": seller, "buyer": buyer},
+        run_id="remaining-rounds-updates",
+        db_path=tmp_path / "runs.db",
+    )
+
+    assert engine.state.outcome.status == "AGREEMENT"
+    assert "Remaining rounds: 8." in seller.prompts[0][-1]["content"]
+    assert "(remaining rounds: 8)" in buyer.prompts[0][-1]["content"]
+    assert "(remaining rounds: 7)" in seller.prompts[1][-1]["content"]
+    assert "(remaining rounds: 7)" in buyer.prompts[1][-1]["content"]

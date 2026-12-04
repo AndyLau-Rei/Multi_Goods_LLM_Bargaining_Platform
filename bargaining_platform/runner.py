@@ -53,7 +53,12 @@ class LLMAgent:
         if self.role == "seller" and not any(
             message["role"] == "user" for message in self.messages
         ):
-            self.messages.append({"role": "user", "content": render_platform_instruction()})
+            self.messages.append({
+                "role": "user",
+                "content": render_platform_instruction(
+                    remaining_rounds=max(0, state.max_rounds - state.round_number + 1)
+                ),
+            })
         logged_prompt = "\n\n".join(
             f"{message['role']}: {message['content']}" for message in self.messages
         )
@@ -195,12 +200,10 @@ def run_llm_negotiation(
                 "action_type": parsed.action_type,
                 "proposal": public_proposal,
             }
-            update = render_platform_instruction(public_action)
-            for recipient in agents.values():
-                if recipient is not agent:
-                    recipient.messages.append({"role": "user", "content": update})
-                elif role == "buyer":
-                    recipient.messages.append({"role": "user", "content": update})
+            remaining_rounds = max(0, engine.state.max_rounds - engine.state.round_number + 1)
+            update = render_platform_instruction(public_action, remaining_rounds=remaining_rounds)
+            opponent = agents["buyer" if role == "seller" else "seller"]
+            opponent.messages.append({"role": "user", "content": update})
         if isinstance(result, ValidationResult) and not result.ok:
             if engine.state.outcome is None:
                 agent.report_validation(result)
