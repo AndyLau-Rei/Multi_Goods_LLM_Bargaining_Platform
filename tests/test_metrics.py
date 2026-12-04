@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 import pytest
 
 from bargaining_platform.engine import NegotiationEngine
@@ -219,3 +221,32 @@ def test_metrics_include_failure_rates_and_counts(tmp_path):
     assert metrics["buyer_surplus_share"] is None
     assert metrics["price_to_value_ratio"] is None
     assert metrics["trade_efficiency"] is None
+
+
+def test_metrics_recompute_decimal_bundle_prices_authoritatively(tmp_path):
+    scenario = _scenario()
+    engine = NegotiationEngine(scenario)
+    proposal = Proposal(
+        "decimal-bundle",
+        "all_or_nothing",
+        [
+            Term("purchase", "A", 1, 120.5, unit="piece"),
+            Term("purchase", "B", 1, 60.25, unit="piece"),
+        ],
+        [Condition("discount_if_item_in_bundle", "A", 20.25, "B", 1)],
+        "",
+        {"A": 120.5, "B": 60.25},
+        {"A": 120.5, "B": 60.25},
+    )
+    engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
+    engine.step(Action("ACCEPT", proposal.proposal_id))
+    database = tmp_path / "decimal-metrics.db"
+    save_run_to_sqlite(
+        "decimal-run", scenario, engine.state.outcome,
+        engine.event_logger.events, database, condition_id="decimal",
+    )
+
+    [record] = collect_run_metrics(database, run_id="decimal-run")
+    assert record["discount_size"] == Fraction("20.25")
+    assert record["bundle_composition"]["discounted_items"] == ["A"]
+    assert record["price_path"][0]["total_payment"] == pytest.approx(160.5)

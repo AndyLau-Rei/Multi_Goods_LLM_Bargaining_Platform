@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .models import GameState, Proposal, ValidationResult, json_safe
-from .storage import DEFAULT_DB_PATH, _create_schema, load_run_from_sqlite
+from .storage import DEFAULT_DB_PATH, _create_schema, _restore_action_numbers, load_run_from_sqlite
 from .validator import calculate_effective_totals
 
 
@@ -708,7 +708,7 @@ def _authoritative_proposal(
     proposal_data: dict[str, Any], scenario: dict[str, Any]
 ) -> dict[str, Any]:
     """Recompute prices from typed terms and conditions, ignoring logged price outputs."""
-    data = json.loads(json.dumps(proposal_data))
+    data = _restore_action_numbers({"proposal": proposal_data})["proposal"]
     data.setdefault("decision_summary", "")
     data["effective_prices"] = {}
     try:

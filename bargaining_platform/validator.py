@@ -461,8 +461,10 @@ def calculate_original_totals(proposal: Proposal, max_quantity: dict[str, int]) 
 
 
 def _nonnegative_number(value: object) -> bool:
-    return (type(value) is int and value >= 0) or (
-        type(value) is float and isfinite(value) and value >= 0
+    return (
+        (type(value) is int and value >= 0)
+        or (type(value) is float and isfinite(value) and value >= 0)
+        or (isinstance(value, Decimal) and value.is_finite() and value >= 0)
     )
 
 
