@@ -241,6 +241,8 @@ def load_run_from_sqlite(
     db_path: str | Path = DEFAULT_DB_PATH,
 ) -> dict:
     """Read persisted run data for inspection; replay is intentionally out of scope."""
+    if not Path(db_path).exists():
+        raise KeyError(f"Unknown run: {run_id}")
     with closing(sqlite3.connect(db_path)) as connection:
         connection.row_factory = sqlite3.Row
         _create_schema(connection)

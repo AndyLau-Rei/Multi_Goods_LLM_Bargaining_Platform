@@ -484,6 +484,8 @@ def _scenario_differences(baseline: dict[str, Any], scenario: dict[str, Any]) ->
 
 
 def _load_runs(database: Path, condition_ids: list[str] | tuple[str, ...] | None) -> list[RunContext]:
+    if not database.exists():
+        return []
     with closing(sqlite3.connect(database)) as connection:
         connection.row_factory = sqlite3.Row
         _create_schema(connection)

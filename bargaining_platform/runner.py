@@ -295,8 +295,42 @@ def _action_schema() -> dict:
                 "additionalProperties": False,
                 "required": ["terms", "decision_summary"],
                 "properties": {
-                    "terms": {"type": "array"},
-                    "conditions": {"type": "array"},
+                    "terms": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": ["type", "item_id", "quantity", "unit_price", "unit"],
+                            "properties": {
+                                "type": {"type": "string", "enum": ["purchase"]},
+                                "item_id": {"type": "string"},
+                                "quantity": {"type": "integer"},
+                                "unit_price": {"type": "number"},
+                                "unit": {"type": "string"},
+                            },
+                        },
+                    },
+                    "conditions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": [
+                                "type",
+                                "discounted_item_id",
+                                "discount_per_unit",
+                                "required_item_id",
+                                "minimum_required_quantity",
+                            ],
+                            "properties": {
+                                "type": {"type": "string", "enum": ["discount_if_item_in_bundle"]},
+                                "discounted_item_id": {"type": "string"},
+                                "discount_per_unit": {"type": "number"},
+                                "required_item_id": {"type": "string"},
+                                "minimum_required_quantity": {"type": "integer"},
+                            },
+                        },
+                    },
                     "decision_summary": {"type": "string"},
                     "effective_prices": {"type": "object"},
                 },

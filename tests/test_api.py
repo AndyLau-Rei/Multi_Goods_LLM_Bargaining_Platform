@@ -614,3 +614,21 @@ def test_active_run_status_queries_condition_metrics_outside_lock(tmp_path, monk
     assert response.json()["round"] == 2
     assert response.json()["condition_metrics"] == {"run_count": 1}
     assert lock_states == [False]
+
+
+def test_status_succeeds_when_db_directory_does_not_exist(tmp_path, monkeypatch):
+    missing_db = tmp_path / "missing" / "runs.db"
+    monkeypatch.setenv("BARGAINING_DB_PATH", str(missing_db))
+    monkeypatch.setitem(
+        api_module._active_runs,
+        "fresh-run",
+        {"status": "IN_PROGRESS", "round_number": 1, "events": [], "private_summaries": [], "condition_id": "cond-1"},
+    )
+    client = TestClient(app)
+
+    active = client.get("/runs/fresh-run/status")
+    assert active.status_code == 200
+    assert active.json()["status"] == "IN_PROGRESS"
+    assert active.json()["condition_metrics"] == {}
+    assert client.get("/runs/unknown-run/status").status_code == 404
+    assert not missing_db.exists()

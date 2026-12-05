@@ -129,6 +129,8 @@ def _load_run_records(
     condition_ids: list[str] | tuple[str, ...] | None = None,
 ) -> list[tuple[sqlite3.Row, list[dict[str, Any]]]]:
     """Return every persisted run with its normalized event list."""
+    if not database.exists():
+        return []
     with closing(sqlite3.connect(database)) as connection:
         connection.row_factory = sqlite3.Row
         _create_schema(connection)

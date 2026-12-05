@@ -61,6 +61,7 @@ def test_prompt_includes_json_instructions():
 
 def test_model_facing_schema_and_private_view_omit_proposal_ids():
     from bargaining_platform.runner import _action_schema
+    from bargaining_platform.validator import _CONDITION_KEYS, _TERM_KEYS
 
     engine = NegotiationEngine(load_scenario("scenarios/test_scenario.json"))
     proposal = {
@@ -83,6 +84,11 @@ def test_model_facing_schema_and_private_view_omit_proposal_ids():
     assert "proposal_id" not in json.dumps(schema)
     assert schema["properties"]["proposal"]["additionalProperties"] is False
     assert "proposal_id" not in json.dumps(view)
+    proposal_props = schema["properties"]["proposal"]["properties"]
+    assert set(proposal_props["terms"]["items"]["properties"]) == _TERM_KEYS
+    assert set(proposal_props["terms"]["items"]["required"]) == _TERM_KEYS
+    assert set(proposal_props["conditions"]["items"]["properties"]) == _CONDITION_KEYS
+    assert set(proposal_props["conditions"]["items"]["required"]) == _CONDITION_KEYS
 
 
 @pytest.mark.parametrize(
