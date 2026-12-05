@@ -75,7 +75,7 @@ def test_metrics_agreement_rate_gft_and_npb(tmp_path):
     assert metrics["invalid_action_rate"] == 0.0
     assert metrics["buyer_surplus_share"] == pytest.approx(0.5)
     assert metrics["price_to_value_ratio"] == pytest.approx(100 / 130)
-    assert metrics["trade_efficiency"] == pytest.approx(60 / 500)
+    assert metrics["trade_efficiency"] == pytest.approx(60 / 460)
 
 
 def test_metrics_include_bundle_utilities_rounds_discount_and_retries(tmp_path):
@@ -111,7 +111,7 @@ def test_metrics_include_bundle_utilities_rounds_discount_and_retries(tmp_path):
     assert metrics["agreement_count"] == 1
     assert metrics["buyer_surplus_share"] == pytest.approx(0.45)
     assert metrics["price_to_value_ratio"] == pytest.approx(160 / 205)
-    assert metrics["trade_efficiency"] == pytest.approx(0.2)
+    assert metrics["trade_efficiency"] == pytest.approx(100 / 460)
     assert metrics["average_bundle_items"] == 2.0
     assert metrics["average_bundle_units"] == 2.0
     assert metrics["bundle_mix_count"] == 1
@@ -338,3 +338,24 @@ def test_aggregate_compliance_rate_pools_attempts_across_unequal_runs():
     assert metrics["hard_constraint_violation_count"] == 1
     assert metrics["hard_constraint_compliance_rate"] == pytest.approx(11 / 12)
     assert metrics["fully_compliant_rate"] == 0.5
+
+
+def test_trade_efficiency_matches_budget_feasible_surplus(tmp_path):
+    from bargaining_platform.context import scenario_profile
+
+    scenario = _scenario()
+    # Optimal feasible bundle under budget=500 is 5*A (cost 350) + 4*B (cost 140) => joint surplus 460.
+    optimal = Proposal(
+        "opt",
+        [Term("purchase", "A", 5, 72, unit="piece"), Term("purchase", "B", 4, 35, unit="piece")],
+        [], "", {"A": 72, "B": 35},
+    )
+    engine = NegotiationEngine(scenario)
+    engine.step(Action("PROPOSE", optimal.proposal_id, optimal))
+    engine.step(Action("ACCEPT", optimal.proposal_id))
+    database = tmp_path / "eff.db"
+    save_run_to_sqlite("eff-run", scenario, engine.state.outcome, engine.event_logger.events, database)
+
+    [record] = collect_run_metrics(database, run_id="eff-run")
+    assert float(record["joint_utility"]) == scenario_profile(scenario)["max_joint_surplus"]
+    assert record["trade_efficiency"] == 1

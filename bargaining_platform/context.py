@@ -15,18 +15,16 @@ from collections import Counter
 from contextlib import closing
 from dataclasses import dataclass, field
 from fractions import Fraction
-from itertools import product
 from pathlib import Path
 from typing import Any
 
 from .experiments import condition_id_for
-from .metrics import _fraction
+from .metrics import _fraction, max_feasible_surplus
 from .provider_factory import resolve_models
 from .storage import DEFAULT_DB_PATH, _create_schema
 
 
 _MISSING = "<absent>"
-_MAX_PROFILE_COMBINATIONS = 200_000
 
 
 @dataclass(frozen=True)
@@ -207,7 +205,7 @@ def scenario_profile(scenario: dict[str, Any]) -> dict[str, Any]:
     seller_reservation = _fraction(seller.get("reservation_utility")) or Fraction(0)
     buyer_reservation = _fraction(buyer.get("reservation_utility")) or Fraction(0)
     reservation_sum = seller_reservation + buyer_reservation
-    max_surplus, budget_limited = _max_feasible_surplus(items, quantities, budget)
+    max_surplus, budget_limited = max_feasible_surplus(scenario)
     feasible = None
     if max_surplus is not None:
         feasible = max_surplus >= reservation_sum
@@ -230,50 +228,6 @@ def scenario_profile(scenario: dict[str, Any]) -> dict[str, Any]:
         "bundle_condition_types": bundle_rules.get("allowed_condition_types") or [],
         "has_bundle_rules": bool(bundle_rules),
     }
-
-
-def _max_feasible_surplus(
-    items: list[dict[str, Any]],
-    quantities: list[int],
-    budget: Fraction | None,
-) -> tuple[Fraction | None, bool]:
-    """Return the best joint surplus reachable under stock, quantity, and budget caps."""
-    usable = [
-        (item, quantity)
-        for item, quantity in zip(items, quantities)
-        if item["buyer_value"] is not None
-        and item["seller_cost"] is not None
-        and item["buyer_value"] > item["seller_cost"]
-        and quantity > 0
-    ]
-    if not usable:
-        return Fraction(0), False
-    combinations = 1
-    for _, quantity in usable:
-        combinations *= quantity + 1
-    if combinations <= _MAX_PROFILE_COMBINATIONS:
-        best = Fraction(0)
-        for chosen in product(*(range(quantity + 1) for _, quantity in usable)):
-            value = sum(
-                (_fraction(item["buyer_value"]) * count for (item, _), count in zip(usable, chosen)),
-                Fraction(0),
-            )
-            cost = sum(
-                (_fraction(item["seller_cost"]) * count for (item, _), count in zip(usable, chosen)),
-                Fraction(0),
-            )
-            if budget is not None and cost > budget:
-                continue
-            best = max(best, value - cost)
-        return best, budget is not None
-    total = sum(
-        (
-            (_fraction(item["buyer_value"]) - _fraction(item["seller_cost"])) * quantity
-            for item, quantity in usable
-        ),
-        Fraction(0),
-    )
-    return total, False
 
 
 def discover_factors(runs: list[RunContext]) -> list[Factor]:

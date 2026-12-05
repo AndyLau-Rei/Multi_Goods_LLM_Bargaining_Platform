@@ -6,6 +6,7 @@ import json
 import sqlite3
 from decimal import Decimal
 from fractions import Fraction
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ _HARD_CONSTRAINT_ERRORS = {
     "RESERVATION_UTILITY_NOT_MET",
 }
 _BUNDLE_ERRORS = {"CONDITION_NOT_SATISFIED", "DISCOUNT_EXCEEDS_CAP"}
+_MAX_PROFILE_COMBINATIONS = 200_000
 
 
 def calculate_metrics(
@@ -587,31 +589,48 @@ def _trade_efficiency(run: dict[str, Any]) -> Fraction | None:
     """Return realized joint utility divided by the maximum feasible joint utility."""
     utilities = run["outcome"].get("utility_metrics") or {}
     joint = _fraction(utilities.get("joint_utility"))
-    maximum = _max_joint_utility(run["scenario"])
+    maximum, _ = max_feasible_surplus(run["scenario"])
     if joint is None or maximum is None or maximum <= 0:
         return None
     return joint / maximum
 
 
-def _max_joint_utility(scenario: dict[str, Any]) -> Fraction | None:
-    """Return the upper bound on joint gains from trade over the whole catalog."""
-    profiles = scenario.get("private_profiles", {})
-    values = profiles.get("buyer", {}).get("unit_value", {})
-    costs = profiles.get("seller", {}).get("unit_cost", {})
-    limits = scenario.get("legal_ranges", {}).get("max_quantity", {})
-    total = Fraction(0)
-    for item in scenario.get("catalog", []):
+def max_feasible_surplus(scenario: dict[str, Any]) -> tuple[Fraction | None, bool]:
+    """Return the best joint surplus reachable under stock, quantity, budget, and reservation caps."""
+    profiles = scenario.get("private_profiles") or {}
+    seller = profiles.get("seller") or {}
+    buyer = profiles.get("buyer") or {}
+    values = buyer.get("unit_value") or {}
+    costs = seller.get("unit_cost") or {}
+    limits = (scenario.get("legal_ranges") or {}).get("max_quantity") or {}
+    usable = []
+    for item in scenario.get("catalog") or []:
         item_id = item.get("id")
+        stock = item.get("seller_stock")
+        limit = limits.get(item_id, stock)
+        caps = [v for v in (stock, limit) if isinstance(v, int) and not isinstance(v, bool)]
+        quantity = min(caps) if caps else 0
         value = _fraction(values.get(item_id))
         cost = _fraction(costs.get(item_id))
-        if value is None or cost is None:
-            return None
-        surplus = value - cost
-        if surplus <= 0:
-            continue
-        limit = limits.get(item_id, item.get("seller_stock", 0))
-        total += surplus * min(item.get("seller_stock", 0), limit)
-    return total if total > 0 else None
+        if value is not None and cost is not None and value > cost and quantity > 0:
+            usable.append((value, cost, quantity))
+    if not usable:
+        return Fraction(0), False
+    budget = _fraction(buyer.get("budget"))
+    seller_floor = max(Fraction(0), _fraction(seller.get("reservation_utility")) or Fraction(0))
+    combinations = 1
+    for _, _, quantity in usable:
+        combinations *= quantity + 1
+    if combinations <= _MAX_PROFILE_COMBINATIONS:
+        best = Fraction(0)
+        for chosen in product(*(range(quantity + 1) for _, _, quantity in usable)):
+            cost = sum((c * count for (_, c, _), count in zip(usable, chosen)), Fraction(0))
+            if budget is not None and cost + seller_floor > budget:
+                continue
+            value = sum((v * count for (v, _, _), count in zip(usable, chosen)), Fraction(0))
+            best = max(best, value - cost)
+        return best, budget is not None
+    return sum(((v - c) * quantity for v, c, quantity in usable), Fraction(0)), False
 
 
 def _paper_metrics(run: dict[str, Any]) -> dict[str, Fraction | None | bool]:

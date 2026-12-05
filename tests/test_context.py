@@ -168,13 +168,24 @@ def test_discover_factors_marks_structural_fields_as_not_comparable():
 def test_scenario_profile_flags_structural_infeasibility():
     infeasible = scenario_profile(_scenario(200, zero_reservations=False))
     assert infeasible["reservation_sum"] == 250.0
-    assert infeasible["max_joint_surplus"] == 200.0
+    assert infeasible["max_joint_surplus"] == 80.0
     assert infeasible["feasible"] is False
 
     feasible = scenario_profile(_scenario(500, zero_reservations=False))
     assert feasible["reservation_sum"] == 250.0
-    assert feasible["max_joint_surplus"] == 460.0
+    assert feasible["max_joint_surplus"] == 380.0
     assert feasible["feasible"] is True
+
+    budget_locked = _scenario(120, zero_reservations=False)
+    budget_locked["catalog"] = budget_locked["catalog"][:1]
+    budget_locked["legal_ranges"]["max_quantity"] = {"A": 1}
+    budget_locked["private_profiles"]["seller"]["unit_cost"] = {"A": 100}
+    budget_locked["private_profiles"]["seller"]["reservation_utility"] = 50
+    budget_locked["private_profiles"]["buyer"]["unit_value"] = {"A": 300}
+    budget_locked["private_profiles"]["buyer"]["reservation_utility"] = 0
+    locked_profile = scenario_profile(budget_locked)
+    assert locked_profile["max_joint_surplus"] == 0.0
+    assert locked_profile["feasible"] is False
 
 
 def test_prompt_variants_group_by_version_and_degrade_to_unknown():
