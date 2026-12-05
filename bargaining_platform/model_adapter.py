@@ -157,15 +157,35 @@ class OpenAIAdapter(BaseLLMAdapter):
 class GeminiAdapter(BaseLLMAdapter):
     """Minimal Gemini generateContent adapter using the standard library."""
 
-    def __init__(self, model: str, api_key: str, base_url: str, timeout: float = 30.0):
+    def __init__(
+        self,
+        model: str,
+        api_key: str | None,
+        base_url: str,
+        timeout: float = 30.0,
+        *,
+        max_api_retries: int = 3,
+        backoff_seconds: float = 0.5,
+    ):
+        if max_api_retries < 0:
+            raise ValueError("max_api_retries must be non-negative")
         self.model = model
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.max_api_retries = max_api_retries
+        self.backoff_seconds = backoff_seconds
 
     def generate(self, prompt: str | list[dict[str, str]], action_schema: dict) -> GenerationResult:
-        endpoint = f"{self.base_url}/models/{self.model}:generateContent"
+        if not self.api_key:
+            raise AdapterError(
+                f"gemini model '{self.model}' has no API key configured; "
+                "set LLM_API_KEY or the role-specific key"
+            )
         messages = _messages(prompt)
+        if not messages:
+            raise AdapterError(f"gemini model '{self.model}' prompt cannot be empty")
+        endpoint = f"{self.base_url}/models/{self.model}:generateContent"
         payload = {
             "contents": [
                 {
@@ -192,18 +212,23 @@ class GeminiAdapter(BaseLLMAdapter):
             },
             method="POST",
         )
-        for attempt in range(4):
+        for attempt in range(self.max_api_retries + 1):
             try:
                 with urlopen(request, timeout=self.timeout) as response:
                     result = json.loads(response.read().decode("utf-8"))
                 break
             except Exception as exc:
-                if not _retryable(exc) or attempt == 3:
+                if not _retryable(exc) or attempt >= self.max_api_retries:
+                    attempts = (
+                        f" (attempt {attempt + 1}/{self.max_api_retries + 1})"
+                        if self.max_api_retries and attempt
+                        else ""
+                    )
                     raise AdapterError(
-                        f"gemini model '{self.model}' request failed: "
+                        f"gemini model '{self.model}' request failed{attempts}: "
                         f"{_error_detail(exc, self.api_key)}"
                     ) from exc
-                time.sleep(0.5 * (2**attempt))
+                time.sleep(self.backoff_seconds * (2**attempt))
         try:
             text = result["candidates"][0]["content"]["parts"][0]["text"]
         except (KeyError, IndexError, TypeError) as exc:

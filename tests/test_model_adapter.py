@@ -152,3 +152,38 @@ def test_adapter_error_reports_provider_status_and_message_without_key(monkeypat
     assert "HTTP 401 Unauthorized" in message
     assert "Incorrect API key provided" in message
     assert "super-secret-key" not in message
+
+
+def test_gemini_adapter_guards_empty_key_and_messages_and_retries(monkeypatch):
+    with pytest.raises(AdapterError, match="no API key configured"):
+        GeminiAdapter("gemini-test", "", "https://gemini.test/v1beta").generate("hi", {"type": "object"})
+
+    with pytest.raises(AdapterError, match="prompt cannot be empty"):
+        GeminiAdapter("gemini-test", "key", "https://gemini.test/v1beta").generate([], {"type": "object"})
+
+    calls = 0
+
+    class Response(BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.close()
+
+    def fake_urlopen(request, timeout):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise TimeoutError("simulated timeout")
+        return Response(json.dumps({
+            "candidates": [{"content": {"parts": [{"text": '{"action_type":"ACCEPT"}'}]}}],
+        }).encode())
+
+    monkeypatch.setattr("bargaining_platform.model_adapter.urlopen", fake_urlopen)
+    result = GeminiAdapter(
+        "gemini-test", "key", "https://gemini.test/v1beta", max_api_retries=2, backoff_seconds=0
+    ).generate("accept?", {"type": "object"})
+
+    assert calls == 2
+    assert result.text == '{"action_type":"ACCEPT"}'
+    assert result.metadata["api_attempts"] == 2
