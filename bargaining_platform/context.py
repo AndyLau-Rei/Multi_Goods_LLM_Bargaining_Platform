@@ -224,7 +224,7 @@ def scenario_profile(scenario: dict[str, Any]) -> dict[str, Any]:
         "feasible": feasible,
         "bundle_max_discount": bundle_rules.get("max_discount_per_unit"),
         "bundle_condition_types": bundle_rules.get("allowed_condition_types") or [],
-        "has_bundle_rules": bool(bundle_rules),
+        "has_bundle_rules": len(catalog) > 1 and (bundle_rules.get("max_discount_per_unit") or 0) > 0,
     }
 
 

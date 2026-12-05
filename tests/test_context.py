@@ -175,6 +175,9 @@ def test_scenario_profile_flags_structural_infeasibility():
     assert feasible["reservation_sum"] == 250.0
     assert feasible["max_joint_surplus"] == 380.0
     assert feasible["feasible"] is True
+    assert feasible["has_bundle_rules"] is True
+    assert scenario_profile(_scenario(500, discount=0))["has_bundle_rules"] is False
+    assert scenario_profile(load_scenario("scenarios/single_product.json"))["has_bundle_rules"] is False
 
     unaffordable = load_scenario("scenarios/single_product.json")
     unaffordable["private_profiles"]["buyer"]["budget"] = 500
