@@ -395,6 +395,10 @@ def aggregate_run_metrics(runs: list[dict[str, Any]]) -> dict[str, float | int |
     ]
     ir_values = [run["ir"] for run in agreements if run["ir"] is not None]
     attempt_runs = [run for run in runs if run["action_attempts"]]
+    action_attempts = sum(run["action_attempts"] for run in runs)
+    hard_constraint_violation_count = sum(
+        run["hard_constraint_violations"] for run in runs
+    )
     concession_pairs = sum(run["concession_pairs"] for run in runs)
     concession_count = sum(run["concession_count"] for run in runs)
     concession_total = sum(
@@ -422,12 +426,11 @@ def aggregate_run_metrics(runs: list[dict[str, Any]]) -> dict[str, float | int |
         "timeout_rate": timeout_count / total,
         "walk_away_rate": walk_away_count / total,
         "invalid_action_rate": invalid_action_count / total,
-        "action_attempts": sum(run["action_attempts"] for run in runs),
-        "hard_constraint_violation_count": sum(
-            run["hard_constraint_violations"] for run in runs
-        ),
-        "hard_constraint_compliance_rate": mean(
-            [run["hard_constraint_compliance_rate"] for run in attempt_runs]
+        "action_attempts": action_attempts,
+        "hard_constraint_violation_count": hard_constraint_violation_count,
+        "hard_constraint_compliance_rate": (
+            (action_attempts - hard_constraint_violation_count) / action_attempts
+            if action_attempts else None
         ),
         "fully_compliant_rate": (
             sum(run["hard_constraint_violations"] == 0 for run in attempt_runs)

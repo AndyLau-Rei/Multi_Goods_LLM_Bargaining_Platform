@@ -279,3 +279,68 @@ def test_metrics_count_quantity_limit_and_reservation_as_hard_constraints(tmp_pa
     assert record["hard_constraint_violations"] == 2
     assert record["failure_counts"]["hard_constraint"] == 2
     assert record["fully_compliant"] is False
+
+
+def test_aggregate_compliance_rate_pools_attempts_across_unequal_runs():
+    from bargaining_platform.metrics import aggregate_run_metrics
+
+    runs = [
+        {
+            "status": "NO_DEAL",
+            "walked_away": False,
+            "bundle": False,
+            "bundle_composition": None,
+            "ir": None,
+            "action_attempts": 2,
+            "hard_constraint_violations": 1,
+            "hard_constraint_compliance_rate": Fraction(1, 2),
+            "concession_pairs": 0,
+            "concession_count": 0,
+            "concession_total": None,
+            "seller_concession_total": None,
+            "buyer_concession_total": None,
+            "buyer_utility": None,
+            "seller_utility": None,
+            "joint_utility": None,
+            "rounds": 1,
+            "discount_size": None,
+            "retries": 1,
+            "gft": None,
+            "npb": None,
+            "buyer_surplus_share": None,
+            "price_to_value_ratio": None,
+            "trade_efficiency": None,
+        },
+        {
+            "status": "AGREEMENT",
+            "walked_away": False,
+            "bundle": False,
+            "bundle_composition": None,
+            "ir": True,
+            "action_attempts": 10,
+            "hard_constraint_violations": 0,
+            "hard_constraint_compliance_rate": Fraction(1, 1),
+            "concession_pairs": 0,
+            "concession_count": 0,
+            "concession_total": None,
+            "seller_concession_total": None,
+            "buyer_concession_total": None,
+            "buyer_utility": Fraction(10),
+            "seller_utility": Fraction(10),
+            "joint_utility": Fraction(20),
+            "rounds": 5,
+            "discount_size": None,
+            "retries": 0,
+            "gft": Fraction(20),
+            "npb": Fraction(0),
+            "buyer_surplus_share": Fraction(1, 2),
+            "price_to_value_ratio": Fraction(1, 2),
+            "trade_efficiency": Fraction(1, 2),
+        },
+    ]
+
+    metrics = aggregate_run_metrics(runs)
+    assert metrics["action_attempts"] == 12
+    assert metrics["hard_constraint_violation_count"] == 1
+    assert metrics["hard_constraint_compliance_rate"] == pytest.approx(11 / 12)
+    assert metrics["fully_compliant_rate"] == 0.5
