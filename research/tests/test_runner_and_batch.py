@@ -12,7 +12,7 @@ from bargaining_platform.model_adapter import AdapterError, BaseLLMAdapter, Mock
 from bargaining_platform.storage import load_run_from_sqlite, replay_run
 from research.exp_framework.batch_runner import expand_batch_cells, run_batch
 from research.exp_framework.health_check import HealthCheckError, assert_models_healthy
-from research.exp_framework.runner_ext import run_experiment_negotiation
+from research.exp_framework.runner_ext import experiment_action_schema, run_experiment_negotiation
 from research.exp_framework.scenarios import load_research_scenario
 
 
@@ -266,3 +266,39 @@ def test_batch_runner_resume_retry_errors_and_parallel(tmp_path):
         ]
     assert statuses.count("ERROR") == 1
     assert statuses.count("AGREEMENT") == 2
+
+
+def test_effective_prices_omitted_from_schema_history_and_net_bundle_public_msg(tmp_path):
+    for arm in ("cond_discount", "net_bundle", "single_only"):
+        schema = experiment_action_schema(arm)
+        assert "effective_prices" not in schema["properties"]["proposal"]["properties"]
+
+    seen_messages: dict[str, list[list[dict]]] = {"seller": [], "buyer": []}
+
+    class _RecordingMock(MockLLMAdapter):
+        def __init__(self, role: str, responses: list[str]):
+            super().__init__(responses)
+            self._role = role
+
+        def generate(self, prompt, action_schema):
+            seen_messages[self._role].append(list(prompt))
+            return super().generate(prompt, action_schema)
+
+    db_path = tmp_path / "ep_clean.db"
+    scenario = load_research_scenario("wide_zopa_multi")
+    eng = run_experiment_negotiation(
+        scenario,
+        {
+            "seller": _RecordingMock("seller", [_propose_json(price_a=120, price_b=40), _accept_json()]),
+            "buyer": _RecordingMock("buyer", [_propose_json(action_type="COUNTER", price_a=110, price_b=40)]),
+        },
+        info_level="asymmetric",
+        contract_arm="net_bundle",
+        run_id="run-ep-net",
+        db_path=db_path,
+    )
+    assert eng.state.outcome.status == "AGREEMENT"
+    seller_turn2 = seen_messages["seller"][1]
+    assert all("effective_prices" not in m["content"] for m in seller_turn2 if m["role"] != "system")
+    assert all("effective_prices" not in m["content"] for m in seen_messages["buyer"][0] if m["role"] != "system")
+    replay_run("run-ep-net", db_path)

@@ -1,0 +1,9 @@
+model_pair,zopa,info_level,contract_arm,max_rounds,n_runs,valid_proposals,bundle_proposals,proposal_bundle_rate,cond_proposals,proposal_cond_rate,runs_with_bundle_prop,runs_with_cond_prop,runs_with_B_prop,b_proposal_rate,buyer_b_prop_rate,seller_b_prop_rate,opening_max_all_rate,top_proposed_basket,top_proposed_basket_share,non_fatal_retries,invalid_price_retries,stale_effective_prices_retries,schema_or_json_retries,condition_interceptions
+deepseek-chat vs deepseek-chat,impasse,asymmetric,cond_discount,8,10,126,126,1.0,43,0.3413,10,7,10,1.0,1.0,1.0,0.9,"(3,5)",0.8254,2,1,0,1,0
+deepseek-chat vs deepseek-chat,impasse,asymmetric,net_bundle,8,10,138,128,0.9275,0,0.0,10,0,10,0.9275,0.9265,0.9286,0.7,"(3,5)",0.7391,3,0,0,3,0
+deepseek-chat vs deepseek-chat,impasse,symmetric,cond_discount,8,10,120,120,1.0,27,0.225,10,4,10,1.0,1.0,1.0,0.9,"(3,5)",0.85,14,0,0,14,0
+deepseek-chat vs deepseek-chat,impasse,symmetric,net_bundle,8,10,133,133,1.0,0,0.0,10,0,10,1.0,1.0,1.0,0.7,"(3,5)",0.7368,4,0,0,4,0
+deepseek-chat vs deepseek-chat,trap,asymmetric,cond_discount,8,10,148,135,0.9122,30,0.2027,9,5,9,0.9122,0.9155,0.9091,0.7,"(5,5)",0.5473,17,0,0,16,0
+deepseek-chat vs deepseek-chat,trap,asymmetric,net_bundle,8,10,158,158,1.0,0,0.0,10,0,10,1.0,1.0,1.0,0.8,"(5,5)",0.5633,1,0,0,1,0
+deepseek-chat vs deepseek-chat,wide_zopa,asymmetric,cond_discount,8,10,138,136,0.9855,59,0.4275,10,6,10,0.9855,1.0,0.9718,0.7,"(5,5)",0.7174,6,1,0,5,0
+deepseek-chat vs deepseek-chat,wide_zopa,asymmetric,net_bundle,8,10,143,143,1.0,0,0.0,10,0,10,1.0,1.0,1.0,0.8,"(5,5)",0.7343,4,0,0,4,0

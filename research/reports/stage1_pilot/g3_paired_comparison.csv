@@ -1,5 +1,5 @@
 model_pair,zopa,info_level,max_rounds,cond_deal_rate,net_deal_rate,cond_bundle_freq,net_bundle_freq,bundle_fisher_p,bundle_holm_p,cond_gft_mean,net_gft_mean,gft_mwu_p,gft_cliffs_delta
-deepseek-chat vs deepseek-chat,impasse,asymmetric,8,0.1,0.2,1.0,1.0,1.0,1.0,380.0,360.0,0.4795001221869535,0.5
-deepseek-chat vs deepseek-chat,impasse,symmetric,8,0.5,0.6,1.0,1.0,1.0,1.0,368.0,380.0,0.2733216782922982,-0.19999999999999996
-deepseek-chat vs deepseek-chat,trap,asymmetric,8,0.0,0.5,,0.0,1.0,1.0,,300.0,,
-deepseek-chat vs deepseek-chat,wide_zopa,asymmetric,8,0.0,0.2,,0.5,1.0,1.0,,310.0,,
+deepseek-chat vs deepseek-chat,impasse,asymmetric,8,0.2,0.3,1.0,1.0,1.0,1.0,380.0,380.0,1.0,0.0
+deepseek-chat vs deepseek-chat,impasse,symmetric,8,0.3,0.2,1.0,1.0,1.0,1.0,353.3333333333333,380.0,0.4142161782425251,-0.33333333333333337
+deepseek-chat vs deepseek-chat,trap,asymmetric,8,0.2,0.0,0.5,,1.0,1.0,290.0,,,
+deepseek-chat vs deepseek-chat,wide_zopa,asymmetric,8,0.2,0.1,1.0,1.0,1.0,1.0,320.0,300.0,0.4795001221869535,0.5

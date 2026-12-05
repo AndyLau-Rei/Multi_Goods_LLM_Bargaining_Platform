@@ -1,0 +1,16 @@
+run_id,zopa,info_level,contract_arm,q_A,q_B,has_condition,gft,payment,p_min,p_max,p_interval_width,tau_in_feasible,npb,npb_feasible_min,npb_feasible_max,npb_zero_reachable
+condition-08523453d98508d8__rep001,impasse,asymmetric,net_bundle,3,5,False,380.0,495.0,485.0,500.0,15.0,0.6667,-0.2105,-0.2368,-0.1974,False
+condition-08523453d98508d8__rep004,impasse,asymmetric,net_bundle,3,5,False,380.0,487.0,485.0,500.0,15.0,0.1333,-0.2316,-0.2368,-0.1974,False
+condition-08523453d98508d8__rep009,impasse,asymmetric,net_bundle,3,5,False,380.0,485.0,485.0,500.0,15.0,0.0,-0.2368,-0.2368,-0.1974,False
+condition-22ce6ba8b78a301f__rep004,impasse,symmetric,cond_discount,3,5,False,380.0,489.0,485.0,500.0,15.0,0.2667,-0.2263,-0.2368,-0.1974,False
+condition-22ce6ba8b78a301f__rep006,impasse,symmetric,cond_discount,3,3,False,300.0,450.0,415.0,465.0,50.0,0.7,-0.05,-0.1667,0.0,True
+condition-22ce6ba8b78a301f__rep010,impasse,symmetric,cond_discount,3,5,False,380.0,492.0,485.0,500.0,15.0,0.4667,-0.2184,-0.2368,-0.1974,False
+condition-3611d96b41ef0571__rep007,wide_zopa,asymmetric,net_bundle,3,3,False,300.0,420.0,415.0,465.0,50.0,0.1,-0.15,-0.1667,0.0,True
+condition-44a2a4fb14255485__rep005,impasse,symmetric,net_bundle,3,5,False,380.0,500.0,485.0,500.0,15.0,1.0,-0.1974,-0.2368,-0.1974,False
+condition-44a2a4fb14255485__rep009,impasse,symmetric,net_bundle,3,5,False,380.0,490.0,485.0,500.0,15.0,0.3333,-0.2237,-0.2368,-0.1974,False
+condition-9611f97864b94560__rep007,trap,asymmetric,cond_discount,5,1,False,280.0,485.0,485.0,500.0,15.0,0.0,-0.1429,-0.1429,-0.0893,False
+condition-9611f97864b94560__rep008,trap,asymmetric,cond_discount,5,0,False,300.0,450.0,450.0,500.0,50.0,0.0,-0.1667,-0.1667,0.0,True
+condition-a1bf64fef2f40621__rep006,wide_zopa,asymmetric,cond_discount,3,4,False,340.0,499.0,450.0,500.0,50.0,0.98,-0.0618,-0.2059,-0.0588,False
+condition-a1bf64fef2f40621__rep010,wide_zopa,asymmetric,cond_discount,3,3,False,300.0,450.0,415.0,465.0,50.0,0.7,-0.05,-0.1667,0.0,True
+condition-c7707ed390f681a3__rep001,impasse,asymmetric,cond_discount,3,5,False,380.0,494.0,485.0,500.0,15.0,0.6,-0.2132,-0.2368,-0.1974,False
+condition-c7707ed390f681a3__rep004,impasse,asymmetric,cond_discount,3,5,False,380.0,485.0,485.0,500.0,15.0,0.0,-0.2368,-0.2368,-0.1974,False

@@ -36,7 +36,13 @@ def probe_adapter(alias: str, adapter: BaseLLMAdapter) -> dict[str, Any]:
         fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.IGNORECASE | re.DOTALL)
         if fenced:
             text = fenced.group(1).strip()
-        payload = json.loads(text)
+        try:
+            payload = json.loads(text)
+        except json.JSONDecodeError:
+            brace = text.find("{")
+            if brace == -1:
+                raise
+            payload, _ = json.JSONDecoder().raw_decode(text[brace:])
         if not isinstance(payload, dict):
             raise ValueError("Probe response must be a JSON object")
         return {

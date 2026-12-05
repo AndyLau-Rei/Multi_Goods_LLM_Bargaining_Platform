@@ -25,5 +25,6 @@ Return exactly one JSON object with no Markdown or extra text, following this sc
 For COUNTER, proposal must contain:
 - terms: one purchase term with type ("purchase"), item_id, quantity, unit_price, and unit;
 - conditions: [];
+- omit effective_prices (computed automatically by the platform);
 - decision_summary (required): brief private strategy note logged for analysis only, never shown to the seller.
 For ACCEPT or WALK_AWAY, set proposal to null.

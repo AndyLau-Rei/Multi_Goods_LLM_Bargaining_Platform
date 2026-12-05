@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import threading
 import uuid
 from copy import deepcopy
@@ -54,6 +55,8 @@ def experiment_action_schema(contract_arm: str) -> dict:
     if contract_arm not in CONTRACT_ARMS:
         raise ValueError(f"Unknown contract arm: {contract_arm}")
     schema = deepcopy(_action_schema())
+    # Platform computes effective_prices; exposing it in schema causes models to echo stale values.
+    schema["properties"]["proposal"]["properties"].pop("effective_prices", None)
     if contract_arm in {"net_bundle", "single_only"}:
         schema["properties"]["proposal"]["properties"]["conditions"]["maxItems"] = 0
     return schema
@@ -91,6 +94,14 @@ class ExperimentAgent(LLMAgent):
                 self.role, view, template_path=self.prompt_path
             ),
         })
+
+    def decide(self, state: GameState, action_schema: dict):
+        parsed, logged_prompt, new_messages, generated = super().decide(state, action_schema)
+        if isinstance(parsed, Action) and parsed.proposal is not None:
+            data = json.loads(self.messages[-1]["content"])
+            data["proposal"].pop("effective_prices", None)
+            self.messages[-1]["content"] = json.dumps(data)
+        return parsed, logged_prompt, new_messages, generated
 
 
 def _is_degenerate_condition_violation(parsed: Any, contract_arm: str) -> bool:
@@ -267,6 +278,8 @@ def run_experiment_negotiation(
             public_proposal = engine.state.active_proposal.to_dict()
             public_proposal.pop("proposal_id", None)
             public_proposal.pop("decision_summary", None)
+            if contract_arm in {"net_bundle", "single_only"}:
+                public_proposal.pop("effective_prices", None)
             public_action = {"action_type": parsed.action_type, "proposal": public_proposal}
             remaining_rounds = max(0, engine.state.max_rounds - engine.state.round_number + 1)
             update = render_platform_instruction(public_action, remaining_rounds=remaining_rounds)

@@ -1,0 +1,7 @@
+comparison,model_pair,cond_n,net_n,cond_deals,net_deals,deal_fisher_p,cond_failed_accepts,net_failed_accepts,fa_fisher_p,cond_prop_cond_rate,net_prop_cond_rate,cond_prop_bundle_rate,net_prop_bundle_rate,cond_non_fatal_retries,net_non_fatal_retries,deal_holm_p,fa_holm_p
+impasse|asymmetric|R8,deepseek-chat vs deepseek-chat,10,10,2,3,1.0,6,4,0.6563,0.3413,0.0,1.0,0.9275,2,3,1.0,1.0
+impasse|symmetric|R8,deepseek-chat vs deepseek-chat,10,10,3,2,1.0,6,7,1.0,0.225,0.0,1.0,1.0,14,4,1.0,1.0
+trap|asymmetric|R8,deepseek-chat vs deepseek-chat,10,10,2,0,0.4737,3,2,1.0,0.2027,0.0,0.9122,1.0,17,1,1.0,1.0
+wide_zopa|asymmetric|R8,deepseek-chat vs deepseek-chat,10,10,2,1,1.0,3,5,0.6499,0.4275,0.0,0.9855,1.0,6,4,1.0,1.0
+POOLED_ALL_CELLS,deepseek-chat vs deepseek-chat,40,40,9,6,0.5679,18,18,1.0,,,,,39,12,0.5679,1.0
+INFO_GRADIENT_IMPASSE(sym_vs_asym),deepseek-chat vs deepseek-chat,20,20,5,5,1.0,,,,,,,,,,1.0,
