@@ -254,14 +254,17 @@ curl.exe http://127.0.0.1:8000/runs/RUN_ID/events
 status and public events every second while the run is active. Live progress is
 kept in one API worker's memory; completed runs are read from SQLite.
 
-Set `BARGAINING_DB_PATH` to use a different SQLite file. Role-scoped views are built with
-`make_private_view`, so they contain only the requested role's private profile and public state.
-The local `/view` endpoint derives the role from a Bearer token. Set both
-`BUYER_API_SECRET` and `SELLER_API_SECRET` before serving the API; requests are
-rejected when either secret is missing or both secrets are identical.
-The unauthenticated `/status` endpoint and viewer omit role utilities and
-valuation-derived metrics. Full utility metrics remain available through the
-local CLI and persisted run records.
+Set `BARGAINING_DB_PATH` to use a different SQLite file. Agent-to-agent privacy
+isolation is strictly enforced in `make_private_view` and `runner.py`, and
+role-scoped `/view` requests require `BUYER_API_SECRET` and `SELLER_API_SECRET`
+(requests are rejected when either secret is missing or both secrets are
+identical). The unauthenticated `/status` endpoint omits raw role utilities
+(`buyer_utility`, `seller_utility`, `joint_utility`, `gft`, `npb`) while exposing
+normalized analysis ratios (`buyer_surplus_share`, `price_to_value_ratio`,
+`trade_efficiency`) for the local researcher viewer. The web viewer (`/`,
+`/status`, `/summaries`) is an operator-facing local inspection tool intended for
+`127.0.0.1` only, not for untrusted opponents. Full utility metrics remain
+available through the local CLI and persisted run records.
 
 ### Public conversation example
 
@@ -282,5 +285,7 @@ Platform: The proposal was accepted.
 ```
 
 The public conversation includes only action, proposal, and sanitized platform
-message fields. Private profiles, role background prompts, decision summaries,
-raw model output, proposal IDs, and provider details are not rendered.
+message fields. Private profiles, role background prompts, raw model output,
+proposal IDs, and provider details are not rendered in the transcript; the local
+viewer optionally displays per-turn `decision_summary` notes on hover via
+`/runs/{run_id}/summaries` for researcher inspection.

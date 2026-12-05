@@ -184,7 +184,7 @@ def _db_path() -> Path:
 
 
 def _public_metrics(metrics: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Keep private utility and valuation-derived fields out of public status."""
+    """Keep raw role utility totals out of unauthenticated status while exposing normalized viewer ratios for local analysis."""
     return {
         condition: {
             key: value
@@ -447,7 +447,7 @@ def run_view(
 
 @app.get("/runs/{run_id}/summaries")
 def run_summaries(run_id: str) -> dict[str, Any]:
-    """Return private decision summaries to the platform user only."""
+    """Return private decision summaries for the unauthenticated localhost researcher viewer (not intended for untrusted opponents)."""
     with _active_runs_lock:
         active = _active_runs.get(run_id)
         if active is not None:
