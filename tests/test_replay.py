@@ -177,3 +177,34 @@ def test_replay_decimal_prices_and_discounts(tmp_path):
 
     assert replayed.outcome.to_dict() == engine.state.outcome.to_dict()
     assert replayed.active_proposal.effective_prices == {"A": Decimal("100.25"), "B": 60.25}
+
+
+def test_replay_exact_decimal_terms_and_conditions(tmp_path):
+    scenario = load_scenario("scenarios/shop_bundle.json")
+    scenario["private_profiles"]["seller"]["reservation_utility"] = 0
+    scenario["private_profiles"]["buyer"]["reservation_utility"] = 0
+    engine = NegotiationEngine(scenario)
+    proposal = Proposal(
+        "exact-decimal-bundle",
+        [
+            Term("purchase", "A", 1, Decimal("120.5"), unit="piece"),
+            Term("purchase", "B", 1, Decimal("60.25"), unit="piece"),
+        ],
+        [Condition("discount_if_item_in_bundle", "A", Decimal("20.25"), "B", 1)],
+        "",
+        {"A": Decimal("120.5"), "B": Decimal("60.25")},
+    )
+    engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
+    engine.step(Action("ACCEPT", proposal.proposal_id))
+    database = tmp_path / "exact-decimal-replay.db"
+    save_run_to_sqlite(
+        "exact-decimal-run", scenario, engine.state.outcome, engine.event_logger.events, database
+    )
+
+    replayed = replay_run("exact-decimal-run", database)
+
+    assert replayed.outcome.to_dict() == engine.state.outcome.to_dict()
+    assert replayed.active_proposal.effective_prices == {
+        "A": Decimal("100.25"),
+        "B": Decimal("60.25"),
+    }

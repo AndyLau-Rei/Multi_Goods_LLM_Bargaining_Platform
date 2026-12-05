@@ -483,7 +483,7 @@ def replay_run(run_id: str, db_path: str | Path = DEFAULT_DB_PATH):
         if event["parsed_action"].get("action_type") in {"PROPOSE", "COUNTER"}
     ]
     if proposal_events:
-        expected_data = _restore_action_numbers(proposal_events[-1]["parsed_action"]["proposal"])
+        expected_data = _restore_action_numbers(proposal_events[-1]["parsed_action"])["proposal"]
         expected_data.setdefault("decision_summary", "")
         expected_data.pop("acceptance_mode", None)
         expected_data.pop("original_prices", None)
