@@ -14,13 +14,14 @@ research/
 │   ├── baselines.py         # Deterministic script baselines (BundleAwareConcederAdapter, SingleItemConcederAdapter)
 │   ├── health_check.py      # Pre-flight JSON probe for LLM providers
 │   ├── batch_runner.py      # Checkpoint/resume batch runner with full replay_run verification
-│   └── analysis.py          # Statistical tests (Wilson/Bootstrap CI, Fisher/MWU/KW/Holm) and report generator
+│   ├── analysis.py          # Statistical tests (Wilson/Bootstrap CI, Fisher/MWU/KW/Holm) and report generator
+│   └── diagnostics.py       # Micro-behavioral and failed-ACCEPT diagnostics with authoritative price recomputation
 ├── scenarios/               # Six base scenario JSON files ({wide_zopa, impasse, trap} x {multi, single})
 ├── prompts/                 # Symmetric English prompt templates (matched word count and structure)
-├── configs/                 # Experiment matrix configs (stage0_baselines.json, stage1_pilot.json)
-├── tests/                   # Pytest unit tests and 54-cell baseline integration tests
-├── runs/                    # SQLite run databases (such as stage0_baselines.db)
-├── reports/                 # Generated CSV tables and English Markdown reports
+├── configs/                 # Experiment matrix configs (stage0_baselines.json, stage1_pilot.json, stage2_*.json, stage2_freeze_manifest.json)
+├── tests/                   # Pytest unit tests, 54-cell baseline tests, and freeze manifest checks
+├── runs/                    # SQLite run databases (stage0_baselines.db, stage1_pilot.db)
+├── reports/                 # Generated CSV tables, diagnostics, Go/No-Go review, and reports
 └── reference/               # Study plan (execution_plan.md), literature review, and theory notes
 ```
 
@@ -39,16 +40,24 @@ python -m research.exp_framework.batch_runner --config research/configs/stage0_b
 python -m research.exp_framework.analysis --db-path research/runs/stage0_baselines.db --out research/reports/stage0_verification
 ```
 
-Probe the provider and run Stage 1 (the `deepseek-chat` pilot across 8 core cells):
+Probe the provider, run Stage 1 (the `deepseek-chat` pilot across 8 core cells), and run diagnostics:
 
 ```powershell
 python -m research.exp_framework.health_check --models deepseek-chat
 python -m research.exp_framework.batch_runner --config research/configs/stage1_pilot.json
 python -m research.exp_framework.analysis --db-path research/runs/stage1_pilot.db --out research/reports/stage1_pilot
+python -m research.exp_framework.diagnostics --db-path research/runs/stage1_pilot.db --out research/reports/stage1_pilot
 ```
 
 ## Stage 0 verification summary
 
 - Replay and identity audit: `108 / 108` runs passed `replay_run` with zero divergences, and `max |NPB - (0.5 - buyer_share)| = 0.00e+00`.
 - Feasible subset vs. R0 isolation: `bundle_aware_conceder` reached a `1.000` deal rate across the 48 feasible cells (bundling in `wide_zopa` and `impasse` multi-item cells, matching payoffs across `cond_discount` and `net_bundle`, and zero trap entries in `trap`) and `0.000` across the 6 R0 infeasible cells. `single_item_conceder` reached `0.000` across all 18 `impasse` cells and `1.000` in `wide_zopa` and `trap` (`GFT = 300`).
-- Full report: [report.md](file:///d:/Programming/workplace_common/FYP/Multi_Goods_LLM_Bargaining_Platform/research/reports/stage0_baselines/report.md).
+- Full report: report.md.
+
+## Stage 1 pilot summary (Milestone 2)
+
+- Pilot audit: `80 / 80` `deepseek-chat` runs across 8 core cells (`max_rounds = 8`, `N = 10` per cell) finished with `0` `ERROR` runs, `0` `INVALID_ACTION` runs, `80 / 80` `replay_run` passes, and `max |NPB - (0.5 - buyer_share)| = 0.00e+00`. Prompt updates asking models to omit `effective_prices` eliminated stale-price retries (`0` of `2` `INVALID_PRICE` events) while keeping `cond_discount` and `net_bundle` word counts within `0.33%` (`298` vs. `299` words for both roles).
+- Outcomes and micro-diagnostics: `15 / 80` runs reached `AGREEMENT` (mean `GFT = 349.3`, `bundle_frequency = 0.933`), `20` hit `MAX_ROUNDS`, `9` ended in `WALK_AWAY`, and `36` ended when an `ACCEPT` failed hard-constraint checks. Deep diagnostics in diagnostics.py found that sellers opened at max catalog quantity `(5,5)` in `wide_zopa` and `trap` (infeasible under budget `500`), proposals kept item `B` in `trap` (`91.2%` to `100.0%`), and budget truncation on `(3,5)` pushed raw mean `NPB` to `-0.1744` even though the mean normalized position inside the feasible payment interval (`tau`) was `0.3964`.
+- Go/No-Go decision and asset freeze: `impasse` under `symmetric` information reached `3 / 10` (`30%`) deals in `cond_discount` and `2 / 10` (`20%`) in `net_bundle` (all bundled), passing Gate 0 and triggering Branch A. Prompts, scenarios, and Stage 2 configs (stage2_full_54.json for `3,240` runs and stage2_crossplay.json for `720` runs) are locked by SHA-256 in stage2_freeze_manifest.json, with `28` tests passing.
+- Reports: stage1_pilot/report.md, diagnostics_report.md, and go_no_go_review.md.

@@ -480,7 +480,7 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
 
 
 def generate_diagnostics_report(db_path: str | Path, out_dir: str | Path) -> dict[str, Any]:
-    """Generate 4 diagnostic CSV tables and step4_diagnostics.md in out_dir."""
+    """Generate 4 diagnostic CSV tables and diagnostics_report.md in out_dir."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     diag = run_diagnostics(db_path)
@@ -514,7 +514,7 @@ def generate_diagnostics_report(db_path: str | Path, out_dir: str | Path) -> dic
     n_35 = sum(1 for r in npb_rows if r["q_A"] == 3 and r["q_B"] == 5)
 
     lines: list[str] = [
-        "# Milestone 2 Step 4: Deep Micro-Behavioral & Failure Diagnostics Report",
+        "# Micro-Behavioral & Failure Diagnostics Report",
         "",
         f"- **Data Source**: `{db_path}`",
         f"- **Sample Size**: `{tot_runs}` runs (`{tot_agree} AGREEMENT` / `{tot_max_r} MAX_ROUNDS` / `{tot_walk} WALK_AWAY` / `{tot_fa} FAILED_ACCEPT` / `{tot_inv} INVALID_ACTION` / `{tot_err} ERROR`)",
@@ -609,14 +609,14 @@ def generate_diagnostics_report(db_path: str | Path, out_dir: str | Path) -> dic
             lines.append("```")
             lines.append("")
 
-    (out / "step4_diagnostics.md").write_text("\n".join(lines), encoding="utf-8")
+    (out / "diagnostics_report.md").write_text("\n".join(lines), encoding="utf-8")
     return diag
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run Step 4 micro-behavioral diagnostics")
+    parser = argparse.ArgumentParser(description="Run micro-behavioral and failure diagnostics")
     parser.add_argument("--db-path", required=True, help="Path to SQLite runs database")
-    parser.add_argument("--out", required=True, help="Output directory for CSVs and step4_diagnostics.md")
+    parser.add_argument("--out", required=True, help="Output directory for CSVs and diagnostics_report.md")
     args = parser.parse_args(argv)
     diag = generate_diagnostics_report(args.db_path, args.out)
     ob = diag["outcome_breakdown"]

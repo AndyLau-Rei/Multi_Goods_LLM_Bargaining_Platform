@@ -48,6 +48,6 @@ def test_generate_diagnostics_report_on_stage0_baselines(tmp_path: Path):
     assert (tmp_path / "diagnostics_manipulation_check.csv").is_file()
     assert (tmp_path / "diagnostics_g3_extended.csv").is_file()
     assert (tmp_path / "diagnostics_npb_structural.csv").is_file()
-    md = (tmp_path / "step4_diagnostics.md").read_text(encoding="utf-8")
-    assert "Milestone 2 Step 4" in md
+    md = (tmp_path / "diagnostics_report.md").read_text(encoding="utf-8")
+    assert "Micro-Behavioral & Failure Diagnostics Report" in md
     assert len(diag["npb_structural"]) > 0

@@ -1,4 +1,4 @@
-# Milestone 2 Step 4: Deep Micro-Behavioral & Failure Diagnostics Report
+# Micro-Behavioral & Failure Diagnostics Report
 
 - **Data Source**: `research/runs/stage1_pilot.db`
 - **Sample Size**: `80` runs (`15 AGREEMENT` / `20 MAX_ROUNDS` / `9 WALK_AWAY` / `36 FAILED_ACCEPT` / `0 INVALID_ACTION` / `0 ERROR`)
