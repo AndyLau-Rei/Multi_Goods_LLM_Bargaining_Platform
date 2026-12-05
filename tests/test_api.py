@@ -593,3 +593,24 @@ def test_api_schema_corrections_do_not_emit_false_terminal_transition(tmp_path, 
         event.get("state_transition_summary") != "Game ended: invalid action retry exhausted"
         for event in response.json()["events"]
     )
+
+
+def test_active_run_status_queries_condition_metrics_outside_lock(tmp_path, monkeypatch):
+    monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
+    monkeypatch.setitem(
+        api_module._active_runs,
+        "lock-check-run",
+        {"status": "IN_PROGRESS", "round_number": 2, "events": [], "private_summaries": [], "condition_id": "cond-1"},
+    )
+    lock_states = []
+
+    def fake_condition_metrics(db_path, condition_id):
+        lock_states.append(api_module._active_runs_lock.locked())
+        return {"run_count": 1}
+
+    monkeypatch.setattr(api_module, "_condition_metrics", fake_condition_metrics)
+    response = TestClient(app).get("/runs/lock-check-run/status")
+    assert response.status_code == 200
+    assert response.json()["round"] == 2
+    assert response.json()["condition_metrics"] == {"run_count": 1}
+    assert lock_states == [False]

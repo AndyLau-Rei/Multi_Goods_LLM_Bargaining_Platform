@@ -350,21 +350,24 @@ def start_run(request: RunRequest, background_tasks: BackgroundTasks) -> dict[st
 def run_status(run_id: str) -> dict[str, Any]:
     with _active_runs_lock:
         active = _active_runs.get(run_id)
-        if active is not None:
-            status = active["status"]
-            return {
-                "run_id": run_id,
-                "status": status,
-                "round": active["round_number"],
-                "error": active.get("error"),
-                "outcome": {"status": status} if status != "IN_PROGRESS" else None,
-                "condition_id": active.get("condition_id"),
-                "run_metrics": {},
-                "condition_metrics": _condition_metrics(
-                    _db_path(), active.get("condition_id")
-                ),
-                "metrics": {},
-            }
+        snapshot = (
+            (active["status"], active["round_number"], active.get("error"), active.get("condition_id"))
+            if active is not None
+            else None
+        )
+    if snapshot is not None:
+        status, round_number, error, condition_id = snapshot
+        return {
+            "run_id": run_id,
+            "status": status,
+            "round": round_number,
+            "error": error,
+            "outcome": {"status": status} if status != "IN_PROGRESS" else None,
+            "condition_id": condition_id,
+            "run_metrics": {},
+            "condition_metrics": _condition_metrics(_db_path(), condition_id),
+            "metrics": {},
+        }
     try:
         run = load_run_from_sqlite(run_id, _db_path())
     except KeyError as exc:
