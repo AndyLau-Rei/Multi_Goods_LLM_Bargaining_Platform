@@ -715,6 +715,7 @@ def _authoritative_proposal(
     """Recompute prices from typed terms and conditions, ignoring logged price outputs."""
     data = _restore_action_numbers({"proposal": proposal_data})["proposal"]
     data.setdefault("decision_summary", "")
+    data.pop("acceptance_mode", None)
     data["effective_prices"] = {}
     try:
         proposal = Proposal.from_dict(data)

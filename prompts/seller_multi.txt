@@ -22,7 +22,6 @@ Return exactly one JSON object, with no Markdown or extra text. Its top-level fi
 {action_schema}
 
 For PROPOSE or COUNTER, the proposal object should contain these fields:
-- acceptance_mode: "all_or_nothing";
 - terms: a non-empty list of purchase terms, each with exactly type ("purchase"), item_id, quantity, unit_price, and unit;
 - conditions: typed conditions as described above, or [];
 - original_prices and effective_prices are optional; the platform computes them from the terms and conditions;

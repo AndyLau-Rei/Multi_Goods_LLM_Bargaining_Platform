@@ -11,7 +11,6 @@ from .models import ACTION_TYPES, Action, Condition, GameState, Proposal, Term, 
 _ACTION_KEYS = {"action_type", "proposal_id", "proposal"}
 _PROPOSAL_KEYS = {
     "proposal_id",
-    "acceptance_mode",
     "terms",
     "conditions",
     "decision_summary",
@@ -56,7 +55,6 @@ def parse_action(raw_text: str, role: str) -> Action | ValidationResult:
         proposal = action_data["proposal"]
         prices = {term["item_id"]: term["unit_price"] for term in proposal["terms"]}
         proposal.setdefault("proposal_id", None)
-        proposal.setdefault("acceptance_mode", "all_or_nothing")
         proposal.setdefault("conditions", [])
         proposal.setdefault("original_prices", prices)
         proposal.setdefault("effective_prices", prices.copy())
@@ -95,8 +93,6 @@ def _validate_proposal_shape(proposal: dict) -> ValidationResult | None:
         )
     if "proposal_id" in proposal and proposal["proposal_id"] is not None and not isinstance(proposal["proposal_id"], str):
         return ValidationResult(False, "SCHEMA_VIOLATION", "Proposal ID must be a non-empty string")
-    if "acceptance_mode" in proposal and not isinstance(proposal["acceptance_mode"], str):
-        return ValidationResult(False, "SCHEMA_VIOLATION", "Acceptance mode must be text")
     if "decision_summary" in proposal and not isinstance(proposal["decision_summary"], str):
         return ValidationResult(False, "SCHEMA_VIOLATION", "Decision summary must be text")
     if not isinstance(proposal["terms"], list) or not proposal["terms"]:
@@ -205,8 +201,7 @@ def validate_action(role: str, action: Action, state: GameState) -> ValidationRe
     if action.action_type == "PROPOSE" and action.proposal_id != proposal.proposal_id:
         return ValidationResult(False, "INVALID_PROPOSAL_ID", "Action and proposal IDs must match")
     if (
-        proposal.acceptance_mode != "all_or_nothing"
-        or not isinstance(proposal.terms, list)
+        not isinstance(proposal.terms, list)
         or not proposal.terms
     ):
         return ValidationResult(

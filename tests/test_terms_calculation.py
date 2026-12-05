@@ -10,7 +10,7 @@ from bargaining_platform.validator import calculate_original_totals
 
 def _proposal(*terms: Term) -> Proposal:
     prices = {term.item_id: term.unit_price for term in terms}
-    return Proposal("offer-1", "all_or_nothing", list(terms), [], "", prices.copy(), prices.copy())
+    return Proposal("offer-1", list(terms), [], "", prices.copy(), prices.copy())
 
 
 def test_single_item_original_total():

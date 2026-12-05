@@ -23,7 +23,6 @@ def _run(tmp_path):
     engine = NegotiationEngine(scenario)
     proposal = Proposal(
         "replay-bundle",
-        "all_or_nothing",
         [
             Term("purchase", "A", 1, 120, unit="piece"),
             Term("purchase", "B", 1, 60, unit="piece"),
@@ -88,7 +87,7 @@ def test_replay_legacy_budget_rejection_checks_raw_action(tmp_path):
     scenario = load_scenario("scenarios/single_product.json")
     engine = NegotiationEngine(scenario)
     proposal = Proposal(
-        "legacy-offer", "all_or_nothing",
+        "legacy-offer",
         [Term("purchase", "A", 1, 1500, unit="piece")],
         [], "", {"A": 1500}, {"A": 1500},
     )
@@ -127,7 +126,7 @@ def test_replay_legacy_rejected_acceptance_retries(tmp_path):
     scenario = load_scenario("scenarios/single_product.json")
     engine = NegotiationEngine(scenario)
     proposal = Proposal(
-        "legacy-accept", "all_or_nothing",
+        "legacy-accept",
         [Term("purchase", "A", 1, 900, unit="piece")],
         [], "", {"A": 900}, {"A": 900},
     )
@@ -161,7 +160,6 @@ def test_replay_decimal_prices_and_discounts(tmp_path):
     engine = NegotiationEngine(scenario)
     proposal = Proposal(
         "decimal-bundle",
-        "all_or_nothing",
         [
             Term("purchase", "A", 1, 120.5, unit="piece"),
             Term("purchase", "B", 1, 60.25, unit="piece"),

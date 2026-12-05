@@ -11,7 +11,6 @@ from bargaining_platform.scenario import load_scenario
 def _proposal() -> Proposal:
     return Proposal(
         proposal_id="offer-1",
-        acceptance_mode="all_or_nothing",
         terms=[Term("purchase", "A", 1, 120, unit="piece")],
         conditions=[],
         decision_summary="Hidden seller decision summary",

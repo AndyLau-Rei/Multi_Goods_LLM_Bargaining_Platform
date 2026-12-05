@@ -14,7 +14,6 @@ def _proposal(discount=20, required_quantity=1, terms=None) -> Proposal:
     prices = {term.item_id: term.unit_price for term in terms}
     return Proposal(
         "bundle-1",
-        "all_or_nothing",
         terms,
         [Condition("discount_if_item_in_bundle", "A", discount, "B", required_quantity)],
         "",

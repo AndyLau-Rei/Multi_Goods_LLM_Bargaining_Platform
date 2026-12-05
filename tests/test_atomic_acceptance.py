@@ -17,7 +17,6 @@ def _engine() -> NegotiationEngine:
 def _bundle() -> Proposal:
     return Proposal(
         "bundle-1",
-        "all_or_nothing",
         [
             Term("purchase", "A", 1, 120, unit="piece"),
             Term("purchase", "B", 1, 60, unit="piece"),

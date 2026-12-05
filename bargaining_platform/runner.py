@@ -295,7 +295,6 @@ def _action_schema() -> dict:
                 "additionalProperties": False,
                 "required": ["terms", "decision_summary"],
                 "properties": {
-                    "acceptance_mode": {"type": "string", "enum": ["all_or_nothing"]},
                     "terms": {"type": "array"},
                     "conditions": {"type": "array"},
                     "decision_summary": {"type": "string"},

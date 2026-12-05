@@ -15,7 +15,6 @@ def test_replay_and_export_commands_round_trip_saved_run(tmp_path, capsys):
     scenario["private_profiles"]["buyer"]["reservation_utility"] = 0
     proposal = {
         "proposal_id": "cli-round-trip",
-        "acceptance_mode": "all_or_nothing",
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
         "conditions": [],
         "decision_summary": "",

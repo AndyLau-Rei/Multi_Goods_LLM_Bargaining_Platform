@@ -341,6 +341,7 @@ def replay_run(run_id: str, db_path: str | Path = DEFAULT_DB_PATH):
                 proposal = action_data.get("proposal")
                 if proposal is not None:
                     proposal.setdefault("decision_summary", "")
+                    proposal.pop("acceptance_mode", None)
                 action = Action.from_dict(action_data)
                 raw_action = (
                     parse_action(event["raw_output"], event["actor"])
@@ -483,6 +484,7 @@ def replay_run(run_id: str, db_path: str | Path = DEFAULT_DB_PATH):
     if proposal_events:
         expected_data = _restore_action_numbers(proposal_events[-1]["parsed_action"]["proposal"])
         expected_data.setdefault("decision_summary", "")
+        expected_data.pop("acceptance_mode", None)
         expected_proposal = Proposal.from_dict(expected_data)
         totals = calculate_effective_totals(expected_proposal, engine.state)
         if not isinstance(totals, dict):

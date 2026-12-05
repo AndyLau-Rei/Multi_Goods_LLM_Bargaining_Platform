@@ -13,7 +13,7 @@ def _proposal(bundle: bool = False) -> Proposal:
         terms.append(Term("purchase", "B", 1, 60, unit="piece"))
         conditions.append(Condition("discount_if_item_in_bundle", "A", 20, "B", 1))
     prices = {term.item_id: term.unit_price for term in terms}
-    return Proposal("utility-1", "all_or_nothing", terms, conditions, "", prices, prices.copy())
+    return Proposal("utility-1", terms, conditions, "", prices, prices.copy())
 
 
 def _engine(buyer_reservation=0, seller_reservation=0) -> NegotiationEngine:

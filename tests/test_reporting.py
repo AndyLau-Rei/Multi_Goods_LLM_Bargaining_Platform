@@ -37,7 +37,6 @@ def _scenario():
 def _save_agreement(db_path, run_id, scenario, condition_id):
     proposal = Proposal(
         "offer",
-        "all_or_nothing",
         [Term("purchase", "A", 1, 100, unit="piece")],
         [],
         "",
@@ -59,12 +58,12 @@ def _save_agreement(db_path, run_id, scenario, condition_id):
 
 def _save_concession_bundle_agreement(db_path, run_id, scenario, condition_id):
     first = Proposal(
-        "bundle-first", "all_or_nothing",
+        "bundle-first",
         [Term("purchase", "A", 1, 120, unit="piece")],
         [], "", {"A": 120}, {"A": 120},
     )
     counter = Proposal(
-        "bundle-counter", "all_or_nothing",
+        "bundle-counter",
         [
             Term("purchase", "A", 1, 120, unit="piece"),
             Term("purchase", "B", 1, 60, unit="piece"),
@@ -73,7 +72,7 @@ def _save_concession_bundle_agreement(db_path, run_id, scenario, condition_id):
         "", {"A": 120, "B": 60}, {"A": 120, "B": 60},
     )
     final = Proposal(
-        "bundle-final", "all_or_nothing",
+        "bundle-final",
         [
             Term("purchase", "A", 1, 125, unit="piece"),
             Term("purchase", "B", 1, 65, unit="piece"),

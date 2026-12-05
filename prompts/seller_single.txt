@@ -20,7 +20,6 @@ Return exactly one JSON object, with no Markdown or text outside it. Its top-lev
 {action_schema}
 
 For PROPOSE or COUNTER, the proposal object should contain these fields:
-- acceptance_mode: "all_or_nothing";
 - terms: one purchase term with exactly type ("purchase"), item_id, quantity, unit_price, and unit;
 - conditions: [] (no bundle discounts in a single-product negotiation);
 - decision_summary (required): a brief private strategy note comparing the latest offer with your unit_cost, in absolute amounts and as percentages (unit price as a markup over unit_cost), or explaining your opening strategy. This field is logged privately, not shown to the buyer.

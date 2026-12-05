@@ -21,7 +21,6 @@ def _scenario():
 def _proposal():
     return {
         "proposal_id": "e2e-1",
-        "acceptance_mode": "all_or_nothing",
         "terms": [
             {"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"},
             {"type": "purchase", "item_id": "B", "quantity": 1, "unit_price": 60, "unit": "piece"},

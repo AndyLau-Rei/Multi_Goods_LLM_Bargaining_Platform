@@ -65,7 +65,6 @@ def test_model_facing_schema_and_private_view_omit_proposal_ids():
     engine = NegotiationEngine(load_scenario("scenarios/test_scenario.json"))
     proposal = {
         "proposal_id": "internal-1",
-        "acceptance_mode": "all_or_nothing",
         "terms": [{
             "type": "purchase", "item_id": "A", "quantity": 1,
             "unit_price": 100, "unit": "piece",

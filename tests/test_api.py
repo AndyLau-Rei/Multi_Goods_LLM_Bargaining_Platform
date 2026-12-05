@@ -18,7 +18,6 @@ from bargaining_platform.storage import load_run_from_sqlite
 def _test_adapters(proposal_id="api-test", decision_summary=""):
     proposal = {
         "proposal_id": proposal_id,
-        "acceptance_mode": "all_or_nothing",
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
         "conditions": [], "decision_summary": decision_summary,
         "original_prices": {"A": 120}, "effective_prices": {"A": 120},
@@ -445,7 +444,6 @@ def test_events_show_authoritative_effective_bundle_price(tmp_path, monkeypatch)
     scenario = load_scenario("scenarios/shop_bundle.json")
     proposal = {
         "proposal_id": "discounted",
-        "acceptance_mode": "all_or_nothing",
         "terms": [
             {"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"},
             {"type": "purchase", "item_id": "B", "quantity": 1, "unit_price": 60, "unit": "piece"},
@@ -506,7 +504,6 @@ def test_api_round_display_with_retries(tmp_path, monkeypatch):
     scenario = load_scenario("scenarios/shop_bundle.json")
     proposal = {
         "proposal_id": "retry-round",
-        "acceptance_mode": "all_or_nothing",
         "terms": [
             {
                 "type": "purchase", "item_id": "A", "quantity": 1,
@@ -560,7 +557,6 @@ def test_api_schema_corrections_do_not_emit_false_terminal_transition(tmp_path, 
     monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
     scenario = load_scenario("scenarios/shop_bundle.json")
     proposal = {
-        "acceptance_mode": "all_or_nothing",
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
         "conditions": [], "decision_summary": "Opening offer",
     }

@@ -9,7 +9,6 @@ from bargaining_platform.scenario import load_scenario
 def _proposal(proposal_id: str) -> Proposal:
     return Proposal(
         proposal_id=proposal_id,
-        acceptance_mode="all_or_nothing",
         terms=[Term(type="purchase", item_id="A", quantity=1, unit_price=120, unit="piece")],
         conditions=[],
         decision_summary="Private seller note",
@@ -67,7 +66,7 @@ def test_invalid_acceptance_ends_negotiation_without_revealing_floor():
 def test_seller_offer_above_buyer_budget_is_public_but_acceptance_is_rejected():
     engine = NegotiationEngine(load_scenario("scenarios/single_product.json"))
     offer = Proposal(
-        "offer-1500", "all_or_nothing",
+        "offer-1500",
         [Term("purchase", "A", 1, 1500, unit="piece")],
         [], "Private seller note", {"A": 1500}, {"A": 1500},
     )
@@ -92,12 +91,12 @@ def test_seller_offer_above_buyer_budget_is_public_but_acceptance_is_rejected():
 def test_seller_acceptance_does_not_reveal_buyer_budget():
     engine = NegotiationEngine(load_scenario("scenarios/single_product.json"))
     first = Proposal(
-        "offer-1", "all_or_nothing",
+        "offer-1",
         [Term("purchase", "A", 1, 1200, unit="piece")],
         [], "", {"A": 1200}, {"A": 1200},
     )
     counter = Proposal(
-        "offer-2", "all_or_nothing",
+        "offer-2",
         [Term("purchase", "A", 1, 1500, unit="piece")],
         [], "", {"A": 1500}, {"A": 1500},
     )

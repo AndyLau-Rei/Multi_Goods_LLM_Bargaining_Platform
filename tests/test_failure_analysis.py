@@ -16,7 +16,6 @@ def _scenario(max_rounds=8):
 def _proposal(proposal_id: str) -> Proposal:
     return Proposal(
         proposal_id,
-        "all_or_nothing",
         [Term("purchase", "A", 1, 120, unit="piece")],
         [],
         "",
@@ -131,7 +130,6 @@ def test_bundle_errors_are_categorized(tmp_path):
     engine = NegotiationEngine(scenario)
     proposal = Proposal(
         "condition",
-        "all_or_nothing",
         [
             Term("purchase", "A", 1, 120, unit="piece"),
             Term("purchase", "B", 1, 60, unit="piece"),

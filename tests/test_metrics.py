@@ -12,7 +12,6 @@ from bargaining_platform.storage import save_run_to_sqlite
 def _proposal() -> Proposal:
     return Proposal(
         "metric-offer",
-        "all_or_nothing",
         [Term("purchase", "A", 1, 100, unit="piece")],
         [],
         "",
@@ -24,7 +23,6 @@ def _proposal() -> Proposal:
 def _bundle_proposal() -> Proposal:
     return Proposal(
         "bundle-offer",
-        "all_or_nothing",
         [
             Term("purchase", "A", 1, 120, unit="piece"),
             Term("purchase", "B", 1, 60, unit="piece"),
@@ -137,27 +135,27 @@ def test_metrics_track_concessions_and_hard_constraint_compliance(tmp_path):
     scenario = _scenario()
     engine = NegotiationEngine(scenario)
     seller_first = Proposal(
-        "offer-1", "all_or_nothing",
+        "offer-1",
         [Term("purchase", "A", 1, 120, unit="piece")],
         [], "", {"A": 120}, {"A": 120},
     )
     over_stock = Proposal(
-        "offer-bad", "all_or_nothing",
+        "offer-bad",
         [Term("purchase", "A", 21, 90, unit="piece")],
         [], "", {"A": 90}, {"A": 90},
     )
     buyer_first = Proposal(
-        "offer-2", "all_or_nothing",
+        "offer-2",
         [Term("purchase", "A", 1, 90, unit="piece")],
         [], "", {"A": 90}, {"A": 90},
     )
     seller_second = Proposal(
-        "offer-3", "all_or_nothing",
+        "offer-3",
         [Term("purchase", "A", 1, 100, unit="piece")],
         [], "", {"A": 100}, {"A": 100},
     )
     buyer_second = Proposal(
-        "offer-4", "all_or_nothing",
+        "offer-4",
         [Term("purchase", "A", 1, 95, unit="piece")],
         [], "", {"A": 95}, {"A": 95},
     )
@@ -228,7 +226,6 @@ def test_metrics_recompute_decimal_bundle_prices_authoritatively(tmp_path):
     engine = NegotiationEngine(scenario)
     proposal = Proposal(
         "decimal-bundle",
-        "all_or_nothing",
         [
             Term("purchase", "A", 1, 120.5, unit="piece"),
             Term("purchase", "B", 1, 60.25, unit="piece"),
@@ -257,12 +254,12 @@ def test_metrics_count_quantity_limit_and_reservation_as_hard_constraints(tmp_pa
     scenario["private_profiles"]["buyer"]["reservation_utility"] = 100
     engine = NegotiationEngine(scenario)
     over_limit = Proposal(
-        "over-limit", "all_or_nothing",
+        "over-limit",
         [Term("purchase", "A", 6, 90, unit="piece")],
         [], "", {"A": 90}, {"A": 90},
     )
     low_surplus = Proposal(
-        "low-surplus", "all_or_nothing",
+        "low-surplus",
         [Term("purchase", "A", 1, 120, unit="piece")],
         [], "", {"A": 120}, {"A": 120},
     )

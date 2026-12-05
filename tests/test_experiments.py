@@ -20,7 +20,6 @@ def test_experiment_matrix_runs(tmp_path, monkeypatch):
     }
     proposal = {
         "proposal_id": "matrix-proposal",
-        "acceptance_mode": "all_or_nothing",
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
         "conditions": [], "decision_summary": "",
         "original_prices": {"A": 120}, "effective_prices": {"A": 120},

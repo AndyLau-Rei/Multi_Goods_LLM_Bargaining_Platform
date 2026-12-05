@@ -32,7 +32,6 @@ def _scenario(budget=500, discount=None, zero_reservations=True):
 def _proposal() -> Proposal:
     return Proposal(
         "offer",
-        "all_or_nothing",
         [Term("purchase", "A", 1, 100, unit="piece")],
         [],
         "",

@@ -95,7 +95,6 @@ def test_model_config_is_persisted_without_keys(tmp_path, monkeypatch):
     )
     proposal = {
         "proposal_id": "model-run",
-        "acceptance_mode": "all_or_nothing",
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
         "conditions": [],
         "decision_summary": "",

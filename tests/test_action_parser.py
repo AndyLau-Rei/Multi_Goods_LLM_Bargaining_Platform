@@ -11,7 +11,6 @@ from bargaining_platform.validator import parse_action
 def _proposal_payload():
     return {
         "proposal_id": "offer-1",
-        "acceptance_mode": "all_or_nothing",
         "terms": [
             {
                 "type": "purchase",

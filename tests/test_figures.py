@@ -22,7 +22,6 @@ def _scenario(budget=500):
 def _save_agreement(db_path, run_id, scenario, condition_id):
     proposal = Proposal(
         "offer",
-        "all_or_nothing",
         [Term("purchase", "A", 1, 100, unit="piece")],
         [],
         "",
@@ -151,7 +150,6 @@ def test_unknown_scenario_needs_no_code_changes(tmp_path):
     }
     proposal = Proposal(
         "offer-x",
-        "all_or_nothing",
         [Term("purchase", "X", 1, 25, unit="piece")],
         [],
         "",

@@ -25,7 +25,6 @@ def _engine() -> NegotiationEngine:
 def _proposal(summary: str = "") -> Proposal:
     return Proposal(
         "event-1",
-        "all_or_nothing",
         [Term("purchase", "A", 1, 120, unit="piece")],
         [],
         summary,
@@ -178,7 +177,6 @@ def test_jsonl_export_preserves_details(tmp_path):
     engine = _engine()
     proposal = Proposal(
         "bundle-1",
-        "all_or_nothing",
         [
             Term("purchase", "A", 1, 100, unit="piece"),
             Term("purchase", "B", 1, 60, unit="piece"),
@@ -214,7 +212,6 @@ def test_decimal_prices_are_json_serializable_in_public_transcript():
     engine = _engine()
     proposal = Proposal(
         "decimal-1",
-        "all_or_nothing",
         [
             Term("purchase", "A", 1, 100.0, unit="piece"),
             Term("purchase", "B", 1, 60.0, unit="piece"),

@@ -12,7 +12,6 @@ from bargaining_platform.models import (
 def test_proposal_round_trip_with_conditional_discount():
     proposal = Proposal(
         proposal_id="offer-03",
-        acceptance_mode="all_or_nothing",
         terms=[
             Term(type="purchase", item_id="A", quantity=1, unit_price=120),
             Term(type="purchase", item_id="B", quantity=1, unit_price=60),
@@ -29,7 +28,7 @@ def test_proposal_round_trip_with_conditional_discount():
 
 
 def test_nested_models_round_trip():
-    proposal = Proposal("offer-03", "all_or_nothing", [], [], "", {}, {})
+    proposal = Proposal("offer-03", [], [], "", {}, {})
     action = Action("PROPOSE", proposal.proposal_id, proposal)
     state = GameState(
         "buyer", 1, proposal, [action.to_dict()],

@@ -182,7 +182,6 @@ class Condition(_Serializable):
 @dataclass
 class Proposal(_Serializable):
     proposal_id: str
-    acceptance_mode: str
     terms: list[Term]
     conditions: list[Condition]
     decision_summary: str
