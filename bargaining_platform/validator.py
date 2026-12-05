@@ -216,8 +216,6 @@ def validate_action(role: str, action: Action, state: GameState) -> ValidationRe
     try:
         totals = calculate_effective_totals(proposal, state)
     except _ConditionError as exc:
-        if exc.code == "DISCOUNT_BELOW_FLOOR" and not proposal.conditions:
-            return ValidationResult(False, "PRICE_BELOW_FLOOR", "The proposed price is invalid")
         return ValidationResult(False, exc.code, exc.message)
     if isinstance(totals, ValidationResult):
         return totals
@@ -275,8 +273,6 @@ def _validate_hard_constraints(
         try:
             totals = calculate_effective_totals(proposal, state)
         except _ConditionError as exc:
-            if exc.code == "DISCOUNT_BELOW_FLOOR" and not proposal.conditions:
-                return ValidationResult(False, "PRICE_BELOW_FLOOR", "The proposed price is invalid")
             return ValidationResult(False, exc.code, exc.message)
         if isinstance(totals, ValidationResult):
             return totals

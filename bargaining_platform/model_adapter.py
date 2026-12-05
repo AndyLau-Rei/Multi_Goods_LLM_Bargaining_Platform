@@ -225,11 +225,6 @@ class GeminiAdapter(BaseLLMAdapter):
         return GenerationResult(text, metadata)
 
 
-def openai_adapters() -> dict[str, OpenAIAdapter]:
-    """Create an isolated provider client for each negotiating role."""
-    return {role: OpenAIAdapter() for role in ("seller", "buyer")}
-
-
 def _retryable(error: Exception) -> bool:
     if isinstance(error, HTTPError):
         return error.code == 408 or error.code == 429 or error.code >= 500

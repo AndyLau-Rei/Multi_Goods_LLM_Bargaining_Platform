@@ -54,15 +54,6 @@ def collect_run_metrics(
     ]
 
 
-def compute_metrics(
-    db_path: str | Path | None = DEFAULT_DB_PATH,
-    condition_id: str | None = None,
-    run_id: str | None = None,
-) -> dict[str, dict[str, float | int | None]]:
-    """Compatibility alias for callers that use ``compute_metrics``."""
-    return calculate_metrics(db_path, condition_id=condition_id, run_id=run_id)
-
-
 def generate_failure_report(
     run_id: str,
     db_path: str | Path | None = DEFAULT_DB_PATH,

@@ -7,16 +7,6 @@ from .models import GameState, Proposal, ValidationResult
 from .validator import calculate_effective_totals
 
 
-def calculate_buyer_utility(proposal: Proposal, state: GameState) -> Decimal:
-    """Return buyer value for received goods minus the effective payment."""
-    return calculate_utilities(proposal, state)["buyer_utility"]
-
-
-def calculate_seller_utility(proposal: Proposal, state: GameState) -> Decimal:
-    """Return effective payment minus seller fulfillment costs."""
-    return calculate_utilities(proposal, state)["seller_utility"]
-
-
 def calculate_utilities(proposal: Proposal, state: GameState) -> dict[str, Decimal]:
     """Return buyer, seller, and joint merchandise utility exactly."""
     totals = _totals(proposal, state)
