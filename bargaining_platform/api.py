@@ -404,7 +404,7 @@ def run_events(run_id: str) -> dict[str, Any]:
         run = load_run_from_sqlite(run_id, _db_path())
         if (run["outcome"] or {}).get("status") == "ERROR" and not run["events"]:
             return {"run_id": run_id, "round_number": 1, "events": []}
-        state = replay_run(run_id, _db_path())
+        state = replay_run(run_id, _db_path(), run=run)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RuntimeError as exc:

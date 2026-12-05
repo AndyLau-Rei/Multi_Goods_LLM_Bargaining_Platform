@@ -316,13 +316,19 @@ class ReplayDivergenceError(RuntimeError):
     """Raised when a persisted action log no longer reproduces its run."""
 
 
-def replay_run(run_id: str, db_path: str | Path = DEFAULT_DB_PATH):
+def replay_run(
+    run_id: str,
+    db_path: str | Path = DEFAULT_DB_PATH,
+    *,
+    run: dict | None = None,
+):
     """Replay persisted actions in a fresh engine and verify deterministic results."""
     from .engine import NegotiationEngine
     from .utility import validate_reservation_utilities
     from .validator import calculate_effective_totals, parse_action, validate_action
 
-    run = load_run_from_sqlite(run_id, db_path)
+    if run is None:
+        run = load_run_from_sqlite(run_id, db_path)
     engine = NegotiationEngine(run["scenario"])
     action_events = [event for event in run["events"] if event["event_type"] == "ACTION_ATTEMPT"]
     transition_events = [
@@ -500,7 +506,7 @@ def replay_run(run_id: str, db_path: str | Path = DEFAULT_DB_PATH):
 
 def _restore_action_numbers(action_data: dict) -> dict:
     """Restore JSON string money values to numeric values accepted by the models."""
-    action = json.loads(json.dumps(action_data))
+    action = deepcopy(action_data)
     proposal = action.get("proposal")
     if proposal is None:
         return action
