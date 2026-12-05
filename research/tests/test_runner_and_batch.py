@@ -140,13 +140,32 @@ def test_net_bundle_condition_guards_and_replay(tmp_path):
     assert eng.state.outcome.status == "AGREEMENT"
     persisted = load_run_from_sqlite("run-guard-recover", db_path)
     assert persisted["model_config"]["experiment_meta"]["condition_interceptions"] == 1
+    assert persisted["prompts"][0]["prompt"][0]["role"] == "system"
     replay_run("run-guard-recover", db_path)
 
+    # Interception on turn 1 must preserve the initial system prompt in prompts table.
+    eng_first = run_experiment_negotiation(
+        scenario,
+        {
+            "seller": MockLLMAdapter([zero_cond, valid_net]),
+            "buyer": MockLLMAdapter([_accept_json()]),
+        },
+        info_level="asymmetric",
+        contract_arm="net_bundle",
+        run_id="run-guard-turn1",
+        db_path=db_path,
+    )
+    assert eng_first.state.outcome.status == "AGREEMENT"
+    persisted_first = load_run_from_sqlite("run-guard-turn1", db_path)
+    assert persisted_first["prompts"][0]["prompt"][0]["role"] == "system"
+    replay_run("run-guard-turn1", db_path)
+
+    # Alternating positive_cond and zero_cond exhausts at 5 total consecutive invalid attempts.
     with pytest.raises(RuntimeError, match="no-condition contract arm"):
         run_experiment_negotiation(
             scenario,
             {
-                "seller": MockLLMAdapter([zero_cond] * 5),
+                "seller": MockLLMAdapter([positive_cond, zero_cond, positive_cond, zero_cond, zero_cond]),
                 "buyer": MockLLMAdapter([_accept_json()]),
             },
             info_level="asymmetric",

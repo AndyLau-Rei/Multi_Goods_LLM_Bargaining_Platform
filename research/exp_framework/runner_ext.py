@@ -195,12 +195,14 @@ def run_experiment_negotiation(
         agent = agents[role]
         event_count = len(engine.event_logger.events)
         try:
+            prev_logged_count = agent.logged_message_count
             parsed, prompt, new_messages, generated = agent.decide(engine.state, action_schema)
             if _is_degenerate_condition_violation(parsed, contract_arm):
                 persisted_model_config["experiment_meta"]["condition_interceptions"] += 1
                 interception_streak += 1
-                if interception_streak >= _MAX_INVALID_ACTION_ATTEMPTS:
+                if engine.state.invalid_attempts + interception_streak >= _MAX_INVALID_ACTION_ATTEMPTS:
                     raise RuntimeError("Non-empty conditions rejected in no-condition contract arm")
+                agent.logged_message_count = prev_logged_count
                 agent.report_validation(
                     ValidationResult(
                         False,
@@ -229,7 +231,6 @@ def run_experiment_negotiation(
                 raise RuntimeError("Could not persist failed run") from save_exc
             raise
 
-        interception_streak = 0
         prompt_records.append({
             "event_id": event_count + 1,
             "role": role,
@@ -283,6 +284,8 @@ def run_experiment_negotiation(
                     state_transition_summary="Game ended: invalid action retry exhausted",
                     round_number=engine.state.round_number,
                 )
+        else:
+            interception_streak = 0
 
     _persist_run(
         db_lock,
