@@ -14,7 +14,6 @@ def _proposal() -> Proposal:
         terms=[Term("purchase", "A", 1, 120, unit="piece")],
         conditions=[],
         decision_summary="Hidden seller decision summary",
-        original_prices={"A": 120},
         effective_prices={"A": 120},
     )
 

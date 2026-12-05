@@ -20,7 +20,7 @@ def _test_adapters(proposal_id="api-test", decision_summary=""):
         "proposal_id": proposal_id,
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
         "conditions": [], "decision_summary": decision_summary,
-        "original_prices": {"A": 120}, "effective_prices": {"A": 120},
+        "effective_prices": {"A": 120},
     }
     return {
         "seller": MockLLMAdapter([json.dumps({
@@ -456,7 +456,6 @@ def test_events_show_authoritative_effective_bundle_price(tmp_path, monkeypatch)
             "minimum_required_quantity": 1,
         }],
         "decision_summary": "",
-        "original_prices": {"A": 120, "B": 60},
         "effective_prices": {"A": 120, "B": 60},
     }
     actions = {
@@ -511,7 +510,7 @@ def test_api_round_display_with_retries(tmp_path, monkeypatch):
             }
         ],
         "conditions": [], "decision_summary": "",
-        "original_prices": {"A": 120}, "effective_prices": {"A": 120},
+        "effective_prices": {"A": 120},
     }
     adapters = {
         "seller": MockLLMAdapter([

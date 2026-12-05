@@ -16,7 +16,6 @@ def _proposal() -> Proposal:
         [],
         "",
         {"A": 100},
-        {"A": 100},
     )
 
 
@@ -29,7 +28,6 @@ def _bundle_proposal() -> Proposal:
         ],
         [Condition("discount_if_item_in_bundle", "A", 20, "B", 1)],
         "",
-        {"A": 120, "B": 60},
         {"A": 120, "B": 60},
     )
 
@@ -137,27 +135,27 @@ def test_metrics_track_concessions_and_hard_constraint_compliance(tmp_path):
     seller_first = Proposal(
         "offer-1",
         [Term("purchase", "A", 1, 120, unit="piece")],
-        [], "", {"A": 120}, {"A": 120},
+        [], "", {"A": 120},
     )
     over_stock = Proposal(
         "offer-bad",
         [Term("purchase", "A", 21, 90, unit="piece")],
-        [], "", {"A": 90}, {"A": 90},
+        [], "", {"A": 90},
     )
     buyer_first = Proposal(
         "offer-2",
         [Term("purchase", "A", 1, 90, unit="piece")],
-        [], "", {"A": 90}, {"A": 90},
+        [], "", {"A": 90},
     )
     seller_second = Proposal(
         "offer-3",
         [Term("purchase", "A", 1, 100, unit="piece")],
-        [], "", {"A": 100}, {"A": 100},
+        [], "", {"A": 100},
     )
     buyer_second = Proposal(
         "offer-4",
         [Term("purchase", "A", 1, 95, unit="piece")],
-        [], "", {"A": 95}, {"A": 95},
+        [], "", {"A": 95},
     )
     engine.step(Action("PROPOSE", seller_first.proposal_id, seller_first))
     rejected = engine.step(Action("COUNTER", seller_first.proposal_id, over_stock))
@@ -233,7 +231,6 @@ def test_metrics_recompute_decimal_bundle_prices_authoritatively(tmp_path):
         [Condition("discount_if_item_in_bundle", "A", 20.25, "B", 1)],
         "",
         {"A": 120.5, "B": 60.25},
-        {"A": 120.5, "B": 60.25},
     )
     engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
     engine.step(Action("ACCEPT", proposal.proposal_id))
@@ -256,12 +253,12 @@ def test_metrics_count_quantity_limit_and_reservation_as_hard_constraints(tmp_pa
     over_limit = Proposal(
         "over-limit",
         [Term("purchase", "A", 6, 90, unit="piece")],
-        [], "", {"A": 90}, {"A": 90},
+        [], "", {"A": 90},
     )
     low_surplus = Proposal(
         "low-surplus",
         [Term("purchase", "A", 1, 120, unit="piece")],
-        [], "", {"A": 120}, {"A": 120},
+        [], "", {"A": 120},
     )
     assert engine.step(Action("PROPOSE", over_limit.proposal_id, over_limit)).error_code == "QUANTITY_LIMIT_EXCEEDED"
     engine.step(Action("PROPOSE", low_surplus.proposal_id, low_surplus))

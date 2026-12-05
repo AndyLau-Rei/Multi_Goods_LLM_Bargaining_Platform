@@ -30,7 +30,6 @@ def _run(tmp_path):
         [Condition("discount_if_item_in_bundle", "A", 20, "B", 1)],
         "",
         {"A": 120, "B": 60},
-        {"A": 120, "B": 60},
     )
     engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
     engine.step(Action("ACCEPT", proposal.proposal_id))
@@ -73,7 +72,6 @@ def test_replay_detects_tampering(tmp_path):
             ).fetchone()[0]
         )
         parsed["proposal"]["terms"][0]["unit_price"] = 121
-        parsed["proposal"]["original_prices"]["A"] = 121
         connection.execute(
             "UPDATE events SET parsed_action_json = ? WHERE run_id = ? AND event_id = 1",
             (json.dumps(parsed), "run-1"),
@@ -89,7 +87,7 @@ def test_replay_legacy_budget_rejection_checks_raw_action(tmp_path):
     proposal = Proposal(
         "legacy-offer",
         [Term("purchase", "A", 1, 1500, unit="piece")],
-        [], "", {"A": 1500}, {"A": 1500},
+        [], "", {"A": 1500},
     )
     action = Action("PROPOSE", proposal.proposal_id, proposal, actor="seller")
     rejection = ValidationResult(
@@ -128,7 +126,7 @@ def test_replay_legacy_rejected_acceptance_retries(tmp_path):
     proposal = Proposal(
         "legacy-accept",
         [Term("purchase", "A", 1, 900, unit="piece")],
-        [], "", {"A": 900}, {"A": 900},
+        [], "", {"A": 900},
     )
     engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
     action = Action("ACCEPT", proposal.proposal_id)
@@ -166,7 +164,6 @@ def test_replay_decimal_prices_and_discounts(tmp_path):
         ],
         [Condition("discount_if_item_in_bundle", "A", 20.25, "B", 1)],
         "",
-        {"A": 120.5, "B": 60.25},
         {"A": 120.5, "B": 60.25},
     )
     engine.step(Action("PROPOSE", proposal.proposal_id, proposal))

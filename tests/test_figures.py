@@ -26,7 +26,6 @@ def _save_agreement(db_path, run_id, scenario, condition_id):
         [],
         "",
         {"A": 100},
-        {"A": 100},
     )
     engine = NegotiationEngine(scenario)
     engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
@@ -153,7 +152,6 @@ def test_unknown_scenario_needs_no_code_changes(tmp_path):
         [Term("purchase", "X", 1, 25, unit="piece")],
         [],
         "",
-        {"X": 25},
         {"X": 25},
     )
     logger = EventLogger()

@@ -13,7 +13,7 @@ def _proposal(bundle: bool = False) -> Proposal:
         terms.append(Term("purchase", "B", 1, 60, unit="piece"))
         conditions.append(Condition("discount_if_item_in_bundle", "A", 20, "B", 1))
     prices = {term.item_id: term.unit_price for term in terms}
-    return Proposal("utility-1", terms, conditions, "", prices, prices.copy())
+    return Proposal("utility-1", terms, conditions, "", prices.copy())
 
 
 def _engine(buyer_reservation=0, seller_reservation=0) -> NegotiationEngine:
@@ -83,7 +83,6 @@ def test_large_integer_utility_remains_exact():
     engine.state.private_profiles["seller"]["unit_cost"]["A"] = amount - 10
     proposal = _proposal()
     proposal.terms[0].unit_price = amount
-    proposal.original_prices["A"] = amount
     proposal.effective_prices["A"] = amount
 
     assert calculate_utilities(proposal, engine.state) == {

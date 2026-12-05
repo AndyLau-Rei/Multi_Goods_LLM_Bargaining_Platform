@@ -20,7 +20,6 @@ def _proposal(proposal_id: str) -> Proposal:
         [],
         "",
         {"A": 120},
-        {"A": 120},
     )
 
 
@@ -136,7 +135,6 @@ def test_bundle_errors_are_categorized(tmp_path):
         ],
         [Condition("discount_if_item_in_bundle", "A", 20, "B", 2)],
         "",
-        {"A": 120, "B": 60},
         {"A": 120, "B": 60},
     )
     engine.step(Action("PROPOSE", proposal.proposal_id, proposal))

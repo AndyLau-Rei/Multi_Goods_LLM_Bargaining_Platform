@@ -98,7 +98,6 @@ def test_model_config_is_persisted_without_keys(tmp_path, monkeypatch):
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
         "conditions": [],
         "decision_summary": "",
-        "original_prices": {"A": 120},
         "effective_prices": {"A": 120},
     }
 

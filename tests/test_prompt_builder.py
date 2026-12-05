@@ -71,7 +71,6 @@ def test_model_facing_schema_and_private_view_omit_proposal_ids():
         }],
         "conditions": [],
         "decision_summary": "private",
-        "original_prices": {"A": 100},
         "effective_prices": {"A": 100},
     }
     engine.step(

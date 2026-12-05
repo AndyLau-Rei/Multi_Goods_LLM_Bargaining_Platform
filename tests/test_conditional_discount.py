@@ -18,7 +18,6 @@ def _proposal(discount=20, required_quantity=1, terms=None) -> Proposal:
         [Condition("discount_if_item_in_bundle", "A", discount, "B", required_quantity)],
         "",
         prices.copy(),
-        prices.copy(),
     )
 
 
@@ -43,7 +42,6 @@ def test_condition_satisfied_applies_discount():
 def test_condition_missing_required_item_is_rejected():
     engine = _engine()
     proposal = _proposal(terms=[Term("purchase", "A", 1, 120, unit="piece")])
-    proposal.effective_prices = proposal.original_prices.copy()
 
     result = engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
 
@@ -89,7 +87,6 @@ def test_discount_below_seller_floor_is_deferred_until_acceptance():
     engine = _engine()
     proposal = _proposal(discount=25)
     proposal.terms[0].unit_price = 90
-    proposal.original_prices["A"] = 90
     proposal.effective_prices["A"] = 90
 
     result = engine.step(Action("PROPOSE", proposal.proposal_id, proposal))

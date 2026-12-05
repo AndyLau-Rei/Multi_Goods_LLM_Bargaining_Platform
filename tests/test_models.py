@@ -18,7 +18,6 @@ def test_proposal_round_trip_with_conditional_discount():
         ],
         conditions=[Condition("discount_if_item_in_bundle", "A", 20, "B", 1)],
         decision_summary="Discount A if B is purchased.",
-        original_prices={"A": 120, "B": 60},
         effective_prices={"A": 100, "B": 60},
     )
 
@@ -28,7 +27,7 @@ def test_proposal_round_trip_with_conditional_discount():
 
 
 def test_nested_models_round_trip():
-    proposal = Proposal("offer-03", [], [], "", {}, {})
+    proposal = Proposal("offer-03", [], [], "", {})
     action = Action("PROPOSE", proposal.proposal_id, proposal)
     state = GameState(
         "buyer", 1, proposal, [action.to_dict()],

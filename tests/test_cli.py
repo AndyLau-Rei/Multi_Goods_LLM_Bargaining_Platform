@@ -18,7 +18,6 @@ def test_replay_and_export_commands_round_trip_saved_run(tmp_path, capsys):
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
         "conditions": [],
         "decision_summary": "",
-        "original_prices": {"A": 120},
         "effective_prices": {"A": 120},
     }
     database = tmp_path / "runs.db"

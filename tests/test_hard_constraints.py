@@ -12,7 +12,6 @@ def _proposal(proposal_id: str) -> Proposal:
         terms=[Term(type="purchase", item_id="A", quantity=1, unit_price=120, unit="piece")],
         conditions=[],
         decision_summary="Private seller note",
-        original_prices={"A": 120},
         effective_prices={"A": 120},
     )
 
@@ -37,7 +36,6 @@ def test_allows_price_below_floor_until_acceptance():
     engine = _engine()
     offer = _proposal("offer-1")
     offer.terms[0].unit_price = 69
-    offer.original_prices["A"] = 69
     offer.effective_prices["A"] = 69
 
     result = engine.step(Action("PROPOSE", offer.proposal_id, offer))
@@ -51,7 +49,6 @@ def test_invalid_acceptance_ends_negotiation_without_revealing_floor():
     opening = _proposal("opening")
     counter = _proposal("counter")
     counter.terms[0].unit_price = 69
-    counter.original_prices["A"] = 69
     counter.effective_prices["A"] = 69
 
     engine.step(Action("PROPOSE", opening.proposal_id, opening))
@@ -68,7 +65,7 @@ def test_seller_offer_above_buyer_budget_is_public_but_acceptance_is_rejected():
     offer = Proposal(
         "offer-1500",
         [Term("purchase", "A", 1, 1500, unit="piece")],
-        [], "Private seller note", {"A": 1500}, {"A": 1500},
+        [], "Private seller note", {"A": 1500},
     )
 
     proposed = engine.step(Action("PROPOSE", offer.proposal_id, offer))
@@ -93,12 +90,12 @@ def test_seller_acceptance_does_not_reveal_buyer_budget():
     first = Proposal(
         "offer-1",
         [Term("purchase", "A", 1, 1200, unit="piece")],
-        [], "", {"A": 1200}, {"A": 1200},
+        [], "", {"A": 1200},
     )
     counter = Proposal(
         "offer-2",
         [Term("purchase", "A", 1, 1500, unit="piece")],
-        [], "", {"A": 1500}, {"A": 1500},
+        [], "", {"A": 1500},
     )
     engine.step(Action("PROPOSE", first.proposal_id, first))
     engine.step(Action("COUNTER", first.proposal_id, counter))

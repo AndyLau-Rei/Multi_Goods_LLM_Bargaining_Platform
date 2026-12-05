@@ -298,7 +298,6 @@ def _action_schema() -> dict:
                     "terms": {"type": "array"},
                     "conditions": {"type": "array"},
                     "decision_summary": {"type": "string"},
-                    "original_prices": {"type": "object"},
                     "effective_prices": {"type": "object"},
                 },
             },

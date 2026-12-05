@@ -41,7 +41,6 @@ def _save_agreement(db_path, run_id, scenario, condition_id):
         [],
         "",
         {"A": 100},
-        {"A": 100},
     )
     engine = NegotiationEngine(scenario)
     engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
@@ -60,7 +59,7 @@ def _save_concession_bundle_agreement(db_path, run_id, scenario, condition_id):
     first = Proposal(
         "bundle-first",
         [Term("purchase", "A", 1, 120, unit="piece")],
-        [], "", {"A": 120}, {"A": 120},
+        [], "", {"A": 120},
     )
     counter = Proposal(
         "bundle-counter",
@@ -69,7 +68,7 @@ def _save_concession_bundle_agreement(db_path, run_id, scenario, condition_id):
             Term("purchase", "B", 1, 60, unit="piece"),
         ],
         [Condition("discount_if_item_in_bundle", "A", 20, "B", 1)],
-        "", {"A": 120, "B": 60}, {"A": 120, "B": 60},
+        "", {"A": 120, "B": 60},
     )
     final = Proposal(
         "bundle-final",
@@ -78,7 +77,7 @@ def _save_concession_bundle_agreement(db_path, run_id, scenario, condition_id):
             Term("purchase", "B", 1, 65, unit="piece"),
         ],
         [Condition("discount_if_item_in_bundle", "A", 20, "B", 1)],
-        "", {"A": 125, "B": 65}, {"A": 125, "B": 65},
+        "", {"A": 125, "B": 65},
     )
     engine = NegotiationEngine(scenario)
     engine.step(Action("PROPOSE", first.proposal_id, first))

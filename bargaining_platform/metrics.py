@@ -657,18 +657,19 @@ def _bundle_composition(proposal: dict[str, Any] | None) -> dict[str, Any] | Non
     if not _is_bundle(proposal):
         return None
     quantities: dict[str, int] = {}
+    unit_prices: dict[str, Any] = {}
     for term in proposal.get("terms") or []:
         item_id = term.get("item_id")
         quantity = term.get("quantity")
         if not isinstance(item_id, str) or not isinstance(quantity, int):
             return None
         quantities[item_id] = quantities.get(item_id, 0) + quantity
-    original = proposal.get("original_prices") or {}
+        unit_prices[item_id] = term.get("unit_price")
     effective = proposal.get("effective_prices") or {}
     discounted = []
     for item_id in quantities:
-        original_price = _fraction(original.get(item_id))
-        effective_price = _fraction(effective.get(item_id, original.get(item_id)))
+        original_price = _fraction(unit_prices.get(item_id))
+        effective_price = _fraction(effective.get(item_id, unit_prices.get(item_id)))
         if (
             original_price is not None
             and effective_price is not None
@@ -691,14 +692,13 @@ def _discount_size(proposal: dict[str, Any] | None) -> Fraction | None:
     """Return the mean per-unit discount across discounted item lines."""
     if not proposal:
         return None
-    original = proposal.get("original_prices") or {}
     effective = proposal.get("effective_prices") or {}
     discounts: list[Fraction] = []
     for term in proposal.get("terms", []):
         item_id = term.get("item_id")
-        original_price = _fraction(original.get(item_id, term.get("unit_price")))
+        original_price = _fraction(term.get("unit_price"))
         effective_price = _fraction(
-            effective.get(item_id, original.get(item_id, term.get("unit_price")))
+            effective.get(item_id, term.get("unit_price"))
         )
         quantity = _fraction(term.get("quantity"))
         if original_price is None or effective_price is None or quantity is None:
@@ -716,6 +716,7 @@ def _authoritative_proposal(
     data = _restore_action_numbers({"proposal": proposal_data})["proposal"]
     data.setdefault("decision_summary", "")
     data.pop("acceptance_mode", None)
+    data.pop("original_prices", None)
     data["effective_prices"] = {}
     try:
         proposal = Proposal.from_dict(data)
@@ -733,7 +734,6 @@ def _authoritative_proposal(
         return data
     if isinstance(totals, ValidationResult):
         return data
-    data["original_prices"] = json_safe(totals["original_prices"])
     data["effective_prices"] = json_safe(totals["effective_prices"])
     return data
 

@@ -185,7 +185,6 @@ class Proposal(_Serializable):
     terms: list[Term]
     conditions: list[Condition]
     decision_summary: str
-    original_prices: dict[str, int | float]
     effective_prices: dict[str, int | float]
 
     @classmethod

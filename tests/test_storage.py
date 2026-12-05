@@ -29,7 +29,6 @@ def _proposal(summary: str = "") -> Proposal:
         [],
         summary,
         {"A": 120},
-        {"A": 120},
     )
 
 
@@ -183,7 +182,6 @@ def test_jsonl_export_preserves_details(tmp_path):
         ],
         [Condition("discount_if_item_in_bundle", "A", 0.5, "B", 1)],
         "",
-        {"A": 100, "B": 60},
         {"A": Decimal("99.5"), "B": 60},
     )
     engine.event_logger.append(
@@ -219,7 +217,6 @@ def test_decimal_prices_are_json_serializable_in_public_transcript():
         [Condition("discount_if_item_in_bundle", "A", 0.5, "B", 1)],
         "",
         {"A": 100.0, "B": 60.0},
-        {"A": 100.0, "B": 60.0},
     )
 
     state = engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
@@ -227,5 +224,5 @@ def test_decimal_prices_are_json_serializable_in_public_transcript():
 
     assert "99.5" in serialized
     assert json.loads(serialized)[0]["proposal"]["effective_prices"]["A"] == "99.5"
-    assert json.loads(serialized)[0]["proposal"]["original_prices"]["A"] == 100.0
+    assert json.loads(serialized)[0]["proposal"]["terms"][0]["unit_price"] == 100.0
     assert state.active_proposal.effective_prices["A"] == Decimal("99.5")

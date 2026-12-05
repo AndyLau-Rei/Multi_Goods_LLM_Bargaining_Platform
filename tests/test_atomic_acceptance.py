@@ -24,7 +24,6 @@ def _bundle() -> Proposal:
         [Condition("discount_if_item_in_bundle", "A", 20, "B", 1)],
         "",
         {"A": 120, "B": 60},
-        {"A": 120, "B": 60},
     )
 
 

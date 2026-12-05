@@ -22,7 +22,6 @@ def _proposal_payload():
         ],
         "conditions": [],
         "decision_summary": "",
-        "original_prices": {"A": 120},
         "effective_prices": {"A": 120},
     }
 
@@ -109,7 +108,6 @@ def test_id_free_propose_counter_and_accept_use_internal_proposal_ids():
     engine = NegotiationEngine(scenario)
     proposal = _proposal_payload()
     proposal.pop("proposal_id")
-    proposal.pop("original_prices")
     proposal.pop("effective_prices")
 
     first = engine.step(

@@ -342,6 +342,7 @@ def replay_run(run_id: str, db_path: str | Path = DEFAULT_DB_PATH):
                 if proposal is not None:
                     proposal.setdefault("decision_summary", "")
                     proposal.pop("acceptance_mode", None)
+                    proposal.pop("original_prices", None)
                 action = Action.from_dict(action_data)
                 raw_action = (
                     parse_action(event["raw_output"], event["actor"])
@@ -473,7 +474,7 @@ def replay_run(run_id: str, db_path: str | Path = DEFAULT_DB_PATH):
         if expected.get("proposal") is not None:
             expected_proposal = expected["proposal"]
             actual_proposal = actual["proposal"]
-            for field in ("terms", "conditions", "original_prices"):
+            for field in ("terms", "conditions"):
                 if expected_proposal.get(field) != actual_proposal.get(field):
                     raise ReplayDivergenceError("Public proposal diverged")
 
@@ -485,6 +486,7 @@ def replay_run(run_id: str, db_path: str | Path = DEFAULT_DB_PATH):
         expected_data = _restore_action_numbers(proposal_events[-1]["parsed_action"]["proposal"])
         expected_data.setdefault("decision_summary", "")
         expected_data.pop("acceptance_mode", None)
+        expected_data.pop("original_prices", None)
         expected_proposal = Proposal.from_dict(expected_data)
         totals = calculate_effective_totals(expected_proposal, engine.state)
         if not isinstance(totals, dict):
@@ -506,11 +508,10 @@ def _restore_action_numbers(action_data: dict) -> dict:
         term["unit_price"] = _restore_number(term.get("unit_price"))
     for condition in proposal.get("conditions", []):
         condition["discount_per_unit"] = _restore_number(condition.get("discount_per_unit"))
-    for name in ("original_prices", "effective_prices"):
-        proposal[name] = {
-            key: _restore_number(value)
-            for key, value in proposal.get(name, {}).items()
-        }
+    proposal["effective_prices"] = {
+        key: _restore_number(value)
+        for key, value in proposal.get("effective_prices", {}).items()
+    }
     return action
 
 

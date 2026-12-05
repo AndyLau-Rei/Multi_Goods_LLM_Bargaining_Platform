@@ -11,7 +11,6 @@ def _proposal(proposal_id: str) -> Proposal:
         terms=[Term(type="purchase", item_id="A", quantity=1, unit_price=120, unit="piece")],
         conditions=[],
         decision_summary="Private seller note",
-        original_prices={"A": 120},
         effective_prices={"A": 120},
     )
 

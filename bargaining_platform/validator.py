@@ -14,7 +14,6 @@ _PROPOSAL_KEYS = {
     "terms",
     "conditions",
     "decision_summary",
-    "original_prices",
     "effective_prices",
 }
 _TERM_KEYS = {"type", "item_id", "quantity", "unit_price", "unit"}
@@ -56,7 +55,6 @@ def parse_action(raw_text: str, role: str) -> Action | ValidationResult:
         prices = {term["item_id"]: term["unit_price"] for term in proposal["terms"]}
         proposal.setdefault("proposal_id", None)
         proposal.setdefault("conditions", [])
-        proposal.setdefault("original_prices", prices)
         proposal.setdefault("effective_prices", prices.copy())
     action_data["actor"] = role
     try:
@@ -132,12 +130,12 @@ def _validate_proposal_shape(proposal: dict) -> ValidationResult | None:
             return ValidationResult(
                 False, "SCHEMA_VIOLATION", "Condition numeric fields are invalid"
             )
-    for prices in (proposal.get("original_prices", {}), proposal.get("effective_prices", {})):
-        if not isinstance(prices, dict) or any(
-            not isinstance(item_id, str) or not _json_number(price)
-            for item_id, price in prices.items()
-        ):
-            return ValidationResult(False, "SCHEMA_VIOLATION", "Proposal prices are invalid")
+    effective_prices = proposal.get("effective_prices", {})
+    if not isinstance(effective_prices, dict) or any(
+        not isinstance(item_id, str) or not _json_number(price)
+        for item_id, price in effective_prices.items()
+    ):
+        return ValidationResult(False, "SCHEMA_VIOLATION", "Proposal prices are invalid")
     return None
 
 
@@ -273,14 +271,6 @@ def _validate_hard_constraints(
                 False, "INSUFFICIENT_STOCK", "The requested quantity is unavailable"
             )
 
-    if (
-        not isinstance(proposal.original_prices, dict)
-        or proposal.original_prices.keys() != quantities.keys()
-    ):
-        return ValidationResult(False, "INVALID_PRICE", "The proposed price is invalid")
-    for term in proposal.terms:
-        if proposal.original_prices.get(term.item_id) != term.unit_price:
-            return ValidationResult(False, "INVALID_PRICE", "The proposed price is invalid")
     if totals is None:
         try:
             totals = calculate_effective_totals(proposal, state)

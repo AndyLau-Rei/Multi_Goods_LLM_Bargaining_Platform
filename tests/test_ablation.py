@@ -12,7 +12,7 @@ def _use_test_adapters(monkeypatch):
         "proposal_id": "ablation-proposal",
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
         "conditions": [], "decision_summary": "",
-        "original_prices": {"A": 120}, "effective_prices": {"A": 120},
+        "effective_prices": {"A": 120},
     }
     monkeypatch.setattr(experiment_module, "create_role_adapters", lambda *_: ({
         "seller": MockLLMAdapter([json.dumps({

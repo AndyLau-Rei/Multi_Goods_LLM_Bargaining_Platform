@@ -36,7 +36,6 @@ def _proposal() -> Proposal:
         [],
         "",
         {"A": 100},
-        {"A": 100},
     )
 
 

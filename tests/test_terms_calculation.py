@@ -10,7 +10,7 @@ from bargaining_platform.validator import calculate_original_totals
 
 def _proposal(*terms: Term) -> Proposal:
     prices = {term.item_id: term.unit_price for term in terms}
-    return Proposal("offer-1", list(terms), [], "", prices.copy(), prices.copy())
+    return Proposal("offer-1", list(terms), [], "", prices.copy())
 
 
 def test_single_item_original_total():
@@ -46,7 +46,7 @@ def test_decimal_prices_are_exact_and_no_discount_is_applied():
 
     assert totals["original_total"] == Decimal("0.3")
     assert proposal.to_dict() == before
-    assert proposal.effective_prices == proposal.original_prices
+    assert proposal.effective_prices == {"A": 0.1, "B": 0.2}
 
 
 def test_legal_quantity_limit_applies_across_lines():

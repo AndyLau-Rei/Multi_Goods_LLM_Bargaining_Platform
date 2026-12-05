@@ -27,7 +27,6 @@ def _proposal():
         ],
         "conditions": [],
         "decision_summary": "",
-        "original_prices": {"A": 120, "B": 60},
         "effective_prices": {"A": 120, "B": 60},
     }
 
@@ -263,7 +262,6 @@ def test_id_free_offer_below_private_floor_fails_on_acceptance(tmp_path):
     proposal["terms"][0]["unit_price"] = 69
     proposal["terms"][1]["unit_price"] = 60
     proposal.pop("proposal_id")
-    proposal.pop("original_prices")
     proposal.pop("effective_prices")
     revised = json.loads(json.dumps(proposal))
     revised["terms"][0]["unit_price"] = 100
