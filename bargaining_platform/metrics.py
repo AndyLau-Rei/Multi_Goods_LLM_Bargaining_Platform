@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from decimal import Decimal
 from fractions import Fraction
 from itertools import product
@@ -135,7 +136,7 @@ def _load_run_records(
     run_id: str | None,
 ) -> list[tuple[sqlite3.Row, list[dict[str, Any]]]]:
     """Return every persisted run with its normalized event list."""
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection:
         connection.row_factory = sqlite3.Row
         _create_schema(connection)
         query = """
