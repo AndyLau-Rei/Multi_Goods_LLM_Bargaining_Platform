@@ -71,7 +71,6 @@ def test_buyer_first_scenario_is_rejected():
     "field",
     [
         ("seller", "unit_cost", "A"),
-        ("seller", "minimum_unit_price", "A"),
         ("buyer", "unit_value", "A"),
     ],
 )

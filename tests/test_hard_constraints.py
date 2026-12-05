@@ -37,13 +37,13 @@ def test_rejects_quantity_above_stock(quantities):
 def test_allows_price_below_floor_until_acceptance():
     engine = _engine()
     offer = _proposal("offer-1")
-    offer.terms[0].unit_price = 79
-    offer.original_prices["A"] = 79
-    offer.effective_prices["A"] = 79
+    offer.terms[0].unit_price = 69
+    offer.original_prices["A"] = 69
+    offer.effective_prices["A"] = 69
 
     result = engine.step(Action("PROPOSE", offer.proposal_id, offer))
 
-    assert result.active_proposal.terms[0].unit_price == 79
+    assert result.active_proposal.terms[0].unit_price == 69
     assert engine.state.current_actor == "buyer"
 
 
@@ -51,9 +51,9 @@ def test_invalid_acceptance_ends_negotiation_without_revealing_floor():
     engine = _engine()
     opening = _proposal("opening")
     counter = _proposal("counter")
-    counter.terms[0].unit_price = 79
-    counter.original_prices["A"] = 79
-    counter.effective_prices["A"] = 79
+    counter.terms[0].unit_price = 69
+    counter.original_prices["A"] = 69
+    counter.effective_prices["A"] = 69
 
     engine.step(Action("PROPOSE", opening.proposal_id, opening))
     engine.step(Action("COUNTER", opening.proposal_id, counter))

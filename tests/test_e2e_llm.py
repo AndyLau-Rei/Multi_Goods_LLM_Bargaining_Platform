@@ -261,7 +261,7 @@ def test_retry_counter_resets_after_valid_action_and_replays_later_exhaustion(tm
 
 def test_id_free_offer_below_private_floor_fails_on_acceptance(tmp_path):
     proposal = _proposal()
-    proposal["terms"][0]["unit_price"] = 79
+    proposal["terms"][0]["unit_price"] = 69
     proposal["terms"][1]["unit_price"] = 60
     proposal.pop("proposal_id")
     proposal.pop("original_prices")

@@ -191,7 +191,6 @@ def scenario_profile(scenario: dict[str, Any]) -> dict[str, Any]:
         ) else 0
         value = _fraction((buyer.get("unit_value") or {}).get(item_id))
         cost = _fraction((seller.get("unit_cost") or {}).get(item_id))
-        floor = _fraction((seller.get("minimum_unit_price") or {}).get(item_id))
         surplus = value - cost if value is not None and cost is not None else None
         quantities.append(quantity)
         items.append(
@@ -201,7 +200,6 @@ def scenario_profile(scenario: dict[str, Any]) -> dict[str, Any]:
                 "max_quantity": quantity,
                 "buyer_value": _as_float(value),
                 "seller_cost": _as_float(cost),
-                "minimum_unit_price": _as_float(floor),
                 "unit_surplus": _as_float(surplus),
             }
         )

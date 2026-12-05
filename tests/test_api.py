@@ -269,9 +269,8 @@ def test_view_privacy_isolation(tmp_path, monkeypatch):
     assert response.status_code == 200
     serialized = json.dumps(response.json(), sort_keys=True)
     assert "unit_cost" not in serialized
-    assert "minimum_unit_price" not in serialized
     assert '"70"' not in serialized
-    assert '"80"' not in serialized
+    assert '"35"' not in serialized
 
     assert client.get(f"/runs/{run_id}/view").status_code == 403
     assert client.get(

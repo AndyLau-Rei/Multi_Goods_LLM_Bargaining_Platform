@@ -30,7 +30,7 @@ def _state():
 @pytest.mark.parametrize(
     ("role", "visible_key", "visible_value", "hidden_fields"),
     [
-        ("buyer", "budget", 500, ("unit_cost", "minimum_unit_price", "70", "80")),
+        ("buyer", "budget", 500, ("unit_cost", "70", "35")),
         ("seller", "unit_cost", {"A": 70, "B": 35}, ("budget", "unit_value", "500", "130")),
     ],
 )

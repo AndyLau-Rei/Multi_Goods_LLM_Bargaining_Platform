@@ -89,13 +89,13 @@ def test_duplicate_conditions_exceed_aggregate_cap():
 def test_discount_below_seller_floor_is_deferred_until_acceptance():
     engine = _engine()
     proposal = _proposal(discount=25)
-    proposal.terms[0].unit_price = 100
-    proposal.original_prices["A"] = 100
-    proposal.effective_prices["A"] = 100
+    proposal.terms[0].unit_price = 90
+    proposal.original_prices["A"] = 90
+    proposal.effective_prices["A"] = 90
 
     result = engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
 
-    assert result.active_proposal.terms[0].unit_price == 100
+    assert result.active_proposal.terms[0].unit_price == 90
     assert engine.state.current_actor == "buyer"
 
 

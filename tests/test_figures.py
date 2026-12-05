@@ -136,7 +136,6 @@ def test_unknown_scenario_needs_no_code_changes(tmp_path):
         "private_profiles": {
             "seller": {
                 "unit_cost": {"X": 10},
-                "minimum_unit_price": {"X": 12},
                 "reservation_utility": 0,
                 "allowed_actions": ["PROPOSE", "COUNTER", "ACCEPT", "WALK_AWAY"],
             },

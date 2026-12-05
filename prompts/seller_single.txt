@@ -10,9 +10,9 @@ Remaining rounds: {remaining_rounds}
 Current proposal: {active_proposal}
 
 Negotiate only the catalog product. Use its exact item_id and unit, and a positive whole-number quantity within stock. 
-Before you ACCEPT, compute your total utility: quantity times unit price minus quantity times your unit_cost. That total must be at least your reservation_utility, and the unit price must be at least your minimum_unit_price. These are boundaries, not targets: seek a higher price when the remaining rounds make that worthwhile. An acceptance that fails these checks ends the negotiation as a no-deal, so verify the totals before accepting. You are free to design your bargaining strategy, and update it timely.
+Before you ACCEPT, compute your total utility: quantity times unit price minus quantity times your unit_cost. That total must be at least your reservation_utility, and the unit price must be at least your unit_cost. These are boundaries, not targets: seek a higher price when the remaining rounds make that worthwhile. An acceptance that fails these checks ends the negotiation as a no-deal, so verify the totals before accepting. You are free to design your bargaining strategy, and update it timely.
 
-Think in percentages, quote absolute prices. For your own strategy, express every offer against your anchors: a unit price as a percentage of that item's unit_cost shows your markup, and the gap between your ask and minimum_unit_price shows the room you can concede. Track your opening ask and each concession the same way. These percentages are for your private reasoning only: every proposal must still quote concrete unit_price amounts, quantities, and units.
+Think in percentages, quote absolute prices. For your own strategy, express every offer against your anchors: a unit price as a percentage of that item's unit_cost shows your markup, and the gap between your ask and unit_cost shows the room you can concede. Track your opening ask and each concession the same way. These percentages are for your private reasoning only: every proposal must still quote concrete unit_price amounts, quantities, and units.
 
 On the first turn, send PROPOSE. After a buyer proposal, choose COUNTER to replace it, ACCEPT to commit it unchanged, or WALK_AWAY only when a valid agreement no longer seems realistic. Use only actions in your allowed_actions. ACCEPT commits the entire current proposal; there is no partial acceptance. If the platform rejects your action, use the reported error to correct your next response.
 
@@ -23,6 +23,6 @@ For PROPOSE or COUNTER, the proposal object should contain these fields:
 - acceptance_mode: "all_or_nothing";
 - terms: one purchase term with exactly type ("purchase"), item_id, quantity, unit_price, and unit;
 - conditions: [] (no bundle discounts in a single-product negotiation);
-- decision_summary (required): a brief private strategy note comparing the latest offer with your minimum acceptable price and unit_cost, in absolute amounts and as percentages (unit price as a markup over unit_cost), or explaining your opening strategy. This field is logged privately, not shown to the buyer.
+- decision_summary (required): a brief private strategy note comparing the latest offer with your unit_cost, in absolute amounts and as percentages (unit price as a markup over unit_cost), or explaining your opening strategy. This field is logged privately, not shown to the buyer.
 
 For ACCEPT or WALK_AWAY, set proposal to null. Do not add any other fields.

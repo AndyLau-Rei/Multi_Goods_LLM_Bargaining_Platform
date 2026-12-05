@@ -9,7 +9,6 @@
   "private_profiles": {
     "seller": {
       "unit_cost": {"A": 70, "B": 35},
-      "minimum_unit_price": {"A": 80, "B": 40},
       "reservation_utility": 100,
       "allowed_actions": ["PROPOSE", "COUNTER", "ACCEPT", "WALK_AWAY"]
     },

@@ -16,7 +16,7 @@ PUBLIC_KEYS = {
     "bundle_rules",
 }
 CATALOG_KEYS = {"id", "type", "unit", "seller_stock"}
-SELLER_KEYS = {"unit_cost", "minimum_unit_price", "reservation_utility", "allowed_actions"}
+SELLER_KEYS = {"unit_cost", "reservation_utility", "allowed_actions"}
 BUYER_KEYS = {"unit_value", "budget", "reservation_utility", "allowed_actions"}
 ACTION_TYPES = {"PROPOSE", "ACCEPT", "COUNTER", "WALK_AWAY"}
 
@@ -132,7 +132,6 @@ def validate_scenario(data: object) -> dict:
     buyer = _fields(profiles["buyer"], BUYER_KEYS, "private_profiles.buyer")
     for name, values in (
         ("seller.unit_cost", seller["unit_cost"]),
-        ("seller.minimum_unit_price", seller["minimum_unit_price"]),
         ("buyer.unit_value", buyer["unit_value"]),
     ):
         location = f"private_profiles.{name}"

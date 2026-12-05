@@ -303,7 +303,7 @@ def _validate_hard_constraints(
     for item_id, effective_price in totals["effective_prices"].items():
         if effective_price < 0:
             return ValidationResult(False, "INVALID_PRICE", "The proposed price is invalid")
-        if check_floor and effective_price < state.private_profiles["seller"]["minimum_unit_price"][item_id]:
+        if check_floor and effective_price < state.private_profiles["seller"]["unit_cost"][item_id]:
             return ValidationResult(False, "PRICE_BELOW_FLOOR", "The proposed price is invalid")
     try:
         calculate_original_totals(proposal, state.legal_ranges["max_quantity"])
