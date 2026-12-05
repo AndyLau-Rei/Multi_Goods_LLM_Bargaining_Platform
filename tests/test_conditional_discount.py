@@ -118,3 +118,14 @@ def test_malformed_term_returns_controlled_validation_result():
     assert result.error_code == "MALFORMED_TERM"
     assert proposal == before
     assert engine.state.public_transcript == []
+
+
+def test_condition_requiring_same_item_is_rejected():
+    engine = _engine()
+    proposal = _proposal(terms=[Term("purchase", "A", 1, 120, unit="piece")])
+    proposal.conditions = [Condition("discount_if_item_in_bundle", "A", 20, "A", 1)]
+
+    result = engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
+
+    assert result.error_code == "INVALID_CONDITION"
+    assert engine.state.active_proposal is None

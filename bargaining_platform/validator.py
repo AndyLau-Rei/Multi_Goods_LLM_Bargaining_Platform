@@ -350,6 +350,8 @@ def calculate_effective_totals(proposal: Proposal, state: GameState) -> dict | V
             or condition.required_item_id not in catalog_ids
         ):
             raise _ConditionError("INVALID_ITEM_ID", "Condition item is not in the catalog")
+        if condition.discounted_item_id == condition.required_item_id:
+            raise _ConditionError("INVALID_CONDITION", "Condition must require a different item")
         if (
             type(condition.minimum_required_quantity) is not int
             or condition.minimum_required_quantity <= 0
