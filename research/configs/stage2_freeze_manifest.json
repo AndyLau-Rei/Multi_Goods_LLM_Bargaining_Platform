@@ -1,0 +1,106 @@
+{
+  "freeze_version": "stage2-v1",
+  "frozen_at": "2026-12-06",
+  "gate_decision": {
+    "gate0_status": "PASS",
+    "branch": "Branch A",
+    "branch_b_diagnostic_slice_required": false,
+    "stage1_audit_seal": {
+      "total_runs": 80,
+      "valid_runs": 80,
+      "error_rate": 0.0,
+      "invalid_action_rate": 0.0,
+      "replay_verified_runs": 80,
+      "max_npb_mirror_error": 0.0,
+      "stale_effective_prices_retries": 0,
+      "condition_interceptions_net_bundle": 0,
+      "impasse_sym_cond_bundle_deal_rate": 0.3,
+      "impasse_sym_net_bundle_deal_rate": 0.2
+    }
+  },
+  "frozen_prompts": {
+    "buyer_cond_discount.txt": {
+      "path": "research/prompts/buyer_cond_discount.txt",
+      "sha256": "575560cce7be9442b868bcb787d1a54bae89bc20efaa4ec0b4eca71e9c329a2f",
+      "words": 298,
+      "chars": 2212
+    },
+    "buyer_net_bundle.txt": {
+      "path": "research/prompts/buyer_net_bundle.txt",
+      "sha256": "e9f817e1545c78a25265f6bf90d03f7e48b81384de1ce5f83237eb94dd8740b2",
+      "words": 299,
+      "chars": 2169
+    },
+    "buyer_single.txt": {
+      "path": "research/prompts/buyer_single.txt",
+      "sha256": "dbed3d69713bd512472d8dddeb521ff01f2fca533f26eb871bf01a503fbf4abf",
+      "words": 229,
+      "chars": 1629
+    },
+    "seller_cond_discount.txt": {
+      "path": "research/prompts/seller_cond_discount.txt",
+      "sha256": "a519152c72a0e10a768cc7bdee635ace7ba01bf8d84aff4da13731ddd363842f",
+      "words": 298,
+      "chars": 2214
+    },
+    "seller_net_bundle.txt": {
+      "path": "research/prompts/seller_net_bundle.txt",
+      "sha256": "14d8d0e0db3ff5ca9506a8ec57b3ecdf1ecadc6474143bf319f3691bc3725c44",
+      "words": 299,
+      "chars": 2171
+    },
+    "seller_single.txt": {
+      "path": "research/prompts/seller_single.txt",
+      "sha256": "d68f062ff2f69e40a4160c06b035921ec21f7d36d41d0978ce941732cd892a93",
+      "words": 228,
+      "chars": 1625
+    }
+  },
+  "frozen_scenarios": {
+    "impasse_multi.json": {
+      "path": "research/scenarios/impasse_multi.json",
+      "sha256": "afe30ffc0226ab2657f725cfeddab9f66fb06feb335a660cfabef65af3124c5d"
+    },
+    "impasse_single.json": {
+      "path": "research/scenarios/impasse_single.json",
+      "sha256": "551e07b43d8a956b89fefb137bd7245a0aa4b1c8eee1ade00d7c11d6b302a15c"
+    },
+    "trap_multi.json": {
+      "path": "research/scenarios/trap_multi.json",
+      "sha256": "646070ec4b218f55c96b9b8f56bab5af7b7d6834ff115b6515a4c9bfcaf02e40"
+    },
+    "trap_single.json": {
+      "path": "research/scenarios/trap_single.json",
+      "sha256": "6a96b77d7e947f9dd9fa13b7e7ad195c2d1c05945938a7d583199253560bf1b1"
+    },
+    "wide_zopa_multi.json": {
+      "path": "research/scenarios/wide_zopa_multi.json",
+      "sha256": "b2a6a6380b5ed20dc7db492fd429eea4e7e36e0327645da56303a15ad7f90348"
+    },
+    "wide_zopa_single.json": {
+      "path": "research/scenarios/wide_zopa_single.json",
+      "sha256": "6c901063baa5358aea97be83509f9e7e54b12d9d9467edefd34d9de89589799a"
+    }
+  },
+  "stage2_configs": {
+    "stage2_full_54": {
+      "path": "research/configs/stage2_full_54.json",
+      "sha256": "f98a52cd4aef2a5965e465c91a66577b906ad6391f3c07d92132bf150f015e4d",
+      "cell_count": 162,
+      "repetitions": 20,
+      "total_runs": 3240
+    },
+    "stage2_crossplay": {
+      "path": "research/configs/stage2_crossplay.json",
+      "sha256": "78bc26c2828ae3eb43533d11bee849319332e1b86aba6e33d244aec1d381e7ee",
+      "cell_count": 36,
+      "repetitions": 20,
+      "total_runs": 720
+    }
+  },
+  "stage2_target_models": [
+    "deepseek-chat",
+    "gpt-4o-mini",
+    "qwen-plus"
+  ]
+}

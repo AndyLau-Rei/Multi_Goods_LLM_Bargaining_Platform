@@ -1,0 +1,295 @@
+{
+  "namespace": "stage2_crossplay",
+  "repetitions": 20,
+  "db_path": "research/runs/stage2_crossplay.db",
+  "cells": [
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "gpt-4o-mini",
+      "buyer_model": "qwen-plus"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "gpt-4o-mini"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "qwen-plus",
+      "buyer_model": "gpt-4o-mini"
+    }
+  ]
+}
