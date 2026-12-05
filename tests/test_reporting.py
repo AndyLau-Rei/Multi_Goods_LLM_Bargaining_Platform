@@ -304,3 +304,33 @@ def test_unrun_conditions_are_marked_not_scored(tmp_path):
     assert "orphan" in coverage
     # The unrun variation must not appear as a scored group.
     assert not any("experiment_unrun" in group for group in result["groups"])
+
+
+def test_build_dataset_filters_metrics_query_by_condition_ids(tmp_path, monkeypatch):
+    from bargaining_platform import reporting as reporting_module
+
+    db_path = tmp_path / "runs.db"
+    _populate(db_path)
+    seen = []
+    original = reporting_module.collect_run_metrics
+
+    def spy_collect(*args, **kwargs):
+        records = original(*args, **kwargs)
+        seen.append([record["run_id"] for record in records])
+        return records
+
+    monkeypatch.setattr(reporting_module, "collect_run_metrics", spy_collect)
+    dataset = build_dataset(
+        load_context(db_path, condition_ids=[CONDITION_A]),
+        condition_ids=[CONDITION_A],
+    )
+
+    assert [run["run_id"] for run in dataset["runs"]] == ["a-1", "a-2", "a-3"]
+    assert seen == [["a-1", "a-2", "a-3"]]
+
+    empty = build_dataset(
+        load_context(db_path, condition_ids=["condition-missing"]),
+        condition_ids=["condition-missing"],
+    )
+    assert empty["runs"] == []
+    assert len(seen) == 1

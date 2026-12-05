@@ -78,10 +78,14 @@ def build_dataset(
     condition_ids: list[str] | tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
     """Join per-run metrics with their experiment context and group them."""
-    metrics_by_run = {
-        record["run_id"]: record
-        for record in collect_run_metrics(context.db_path)
-    }
+    metrics_by_run = (
+        {
+            record["run_id"]: record
+            for record in collect_run_metrics(context.db_path, condition_ids=condition_ids)
+        }
+        if context.runs
+        else {}
+    )
     labels = context.labels()
     groups: dict[str, dict[str, Any]] = {}
     runs: list[dict[str, Any]] = []

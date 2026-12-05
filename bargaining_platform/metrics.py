@@ -45,12 +45,13 @@ def collect_run_metrics(
     db_path: str | Path | None = DEFAULT_DB_PATH,
     condition_id: str | None = None,
     run_id: str | None = None,
+    condition_ids: list[str] | tuple[str, ...] | None = None,
 ) -> list[dict[str, Any]]:
     """Return one structured metric record per persisted run, without aggregating."""
     database = Path(db_path or DEFAULT_DB_PATH)
     return [
         _run_metrics(row, events)
-        for row, events in _load_run_records(database, condition_id, run_id)
+        for row, events in _load_run_records(database, condition_id, run_id, condition_ids)
     ]
 
 
@@ -125,6 +126,7 @@ def _load_run_records(
     database: Path,
     condition_id: str | None,
     run_id: str | None,
+    condition_ids: list[str] | tuple[str, ...] | None = None,
 ) -> list[tuple[sqlite3.Row, list[dict[str, Any]]]]:
     """Return every persisted run with its normalized event list."""
     with closing(sqlite3.connect(database)) as connection:
@@ -145,6 +147,10 @@ def _load_run_records(
         if condition_id is not None:
             filters.append("r.condition_id = ?")
             parameters += (condition_id,)
+        if condition_ids:
+            placeholders = ", ".join("?" for _ in condition_ids)
+            filters.append(f"r.condition_id IN ({placeholders})")
+            parameters += tuple(condition_ids)
         if run_id is not None:
             filters.append("r.run_id = ?")
             parameters += (run_id,)
