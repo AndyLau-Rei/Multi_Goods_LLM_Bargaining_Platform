@@ -176,6 +176,12 @@ def test_scenario_profile_flags_structural_infeasibility():
     assert feasible["max_joint_surplus"] == 380.0
     assert feasible["feasible"] is True
 
+    unaffordable = load_scenario("scenarios/single_product.json")
+    unaffordable["private_profiles"]["buyer"]["budget"] = 500
+    profile = scenario_profile(unaffordable)
+    assert profile["max_joint_surplus"] is None
+    assert profile["feasible"] is False
+
     budget_locked = _scenario(120, zero_reservations=False)
     budget_locked["catalog"] = budget_locked["catalog"][:1]
     budget_locked["legal_ranges"]["max_quantity"] = {"A": 1}
@@ -184,7 +190,7 @@ def test_scenario_profile_flags_structural_infeasibility():
     budget_locked["private_profiles"]["buyer"]["unit_value"] = {"A": 300}
     budget_locked["private_profiles"]["buyer"]["reservation_utility"] = 0
     locked_profile = scenario_profile(budget_locked)
-    assert locked_profile["max_joint_surplus"] == 0.0
+    assert locked_profile["max_joint_surplus"] is None
     assert locked_profile["feasible"] is False
 
 

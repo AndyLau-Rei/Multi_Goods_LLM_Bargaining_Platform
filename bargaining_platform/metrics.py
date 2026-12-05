@@ -622,13 +622,16 @@ def max_feasible_surplus(scenario: dict[str, Any]) -> tuple[Fraction | None, boo
     for _, _, quantity in usable:
         combinations *= quantity + 1
     if combinations <= _MAX_PROFILE_COMBINATIONS:
-        best = Fraction(0)
+        best: Fraction | None = None
         for chosen in product(*(range(quantity + 1) for _, _, quantity in usable)):
+            if not any(chosen):
+                continue
             cost = sum((c * count for (_, c, _), count in zip(usable, chosen)), Fraction(0))
             if budget is not None and cost + seller_floor > budget:
                 continue
             value = sum((v * count for (v, _, _), count in zip(usable, chosen)), Fraction(0))
-            best = max(best, value - cost)
+            surplus = value - cost
+            best = surplus if best is None else max(best, surplus)
         return best, budget is not None
     return sum(((v - c) * quantity for v, c, quantity in usable), Fraction(0)), False
 

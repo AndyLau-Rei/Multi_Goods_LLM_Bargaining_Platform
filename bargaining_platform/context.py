@@ -206,9 +206,7 @@ def scenario_profile(scenario: dict[str, Any]) -> dict[str, Any]:
     buyer_reservation = _fraction(buyer.get("reservation_utility")) or Fraction(0)
     reservation_sum = seller_reservation + buyer_reservation
     max_surplus, budget_limited = max_feasible_surplus(scenario)
-    feasible = None
-    if max_surplus is not None:
-        feasible = max_surplus >= reservation_sum
+    feasible = max_surplus is not None and max_surplus >= reservation_sum
     bundle_rules = scenario.get("bundle_rules") or {}
     return {
         "scenario_id": scenario.get("scenario_id"),
