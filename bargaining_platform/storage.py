@@ -371,56 +371,8 @@ def replay_run(
                     proposal.pop("acceptance_mode", None)
                     proposal.pop("original_prices", None)
                 action = Action.from_dict(action_data)
-                raw_action = (
-                    parse_action(event["raw_output"], event["actor"])
-                    if isinstance(event["raw_output"], str) else None
-                )
-                legacy_budget_rejection = (
-                    event["validation_result"] == {
-                        "ok": False,
-                        "error_code": "BUDGET_EXCEEDED",
-                        "message": "The proposed total exceeds the allowed budget",
-                    }
-                    and action.action_type in {"PROPOSE", "COUNTER"}
-                    and isinstance(raw_action, Action)
-                    and validate_action(event["actor"], action, engine.state).ok
-                )
-                if legacy_budget_rejection:
-                    raw_action_data = raw_action.to_dict()
-                    raw_action_data["proposal"].pop("decision_summary", None)
-                    stored_action = action.to_dict()
-                    stored_action["proposal"].pop("decision_summary", None)
-                    legacy_budget_rejection = (
-                        raw_action_data == stored_action
-                        and calculate_effective_totals(action.proposal, engine.state)["effective_total"]
-                        > Decimal(str(engine.state.private_profiles["buyer"]["budget"]))
-                    )
-                legacy_acceptance_rejection = (
-                    action.action_type == "ACCEPT"
-                    and not event["validation_result"]["ok"]
-                    and not (
-                        event["event_id"] + 1 in transitions_by_id
-                        and transitions_by_id[event["event_id"] + 1]["state_transition_summary"]
-                        in {"Maximum rounds reached", "Acceptance rejected; turn switched to seller",
-                                "Acceptance rejected; turn switched to buyer",
-                                "Game ended: accepted proposal failed validation"}
-                    )
-                )
-                if legacy_acceptance_rejection:
-                    current_result = validate_action(event["actor"], action, engine.state)
-                    if current_result.ok:
-                        current_result = validate_reservation_utilities(
-                            engine.state.active_proposal, engine.state
-                        )
-                    if current_result.to_dict() != event["validation_result"]:
-                        raise ReplayDivergenceError("Legacy acceptance validation diverged")
-                engine.step(
-                    ValidationResult(**event["validation_result"])
-                    if legacy_acceptance_rejection else
-                    ValidationResult(False, "BUDGET_EXCEEDED", "The proposed total exceeds the allowed budget")
-                    if legacy_budget_rejection else action,
-                    role=event["actor"],
-                )
+                step_input = _resolve_legacy_action(event, action, engine, transitions_by_id)
+                engine.step(step_input, role=event["actor"])
             legacy_retry_transition = transitions_by_id.get(event["event_id"] + 1)
             if (
                 legacy_retry_transition is not None
@@ -473,6 +425,67 @@ def replay_run(
 
     if transitions_seen != len(transition_events):
         raise ReplayDivergenceError("Replay event count diverged")
+    return _verify_final_state(run, engine, valid_actions)
+
+
+def _resolve_legacy_action(event: dict, action: Action, engine, transitions_by_id: dict) -> Action | ValidationResult:
+    """Handle legacy budget and acceptance rejections recorded before current engine rules."""
+    from .utility import validate_reservation_utilities
+    from .validator import calculate_effective_totals, parse_action, validate_action
+
+    raw_action = (
+        parse_action(event["raw_output"], event["actor"])
+        if isinstance(event["raw_output"], str) else None
+    )
+    legacy_budget_rejection = (
+        event["validation_result"] == {
+            "ok": False,
+            "error_code": "BUDGET_EXCEEDED",
+            "message": "The proposed total exceeds the allowed budget",
+        }
+        and action.action_type in {"PROPOSE", "COUNTER"}
+        and isinstance(raw_action, Action)
+        and validate_action(event["actor"], action, engine.state).ok
+    )
+    if legacy_budget_rejection:
+        raw_action_data = raw_action.to_dict()
+        raw_action_data["proposal"].pop("decision_summary", None)
+        stored_action = action.to_dict()
+        stored_action["proposal"].pop("decision_summary", None)
+        legacy_budget_rejection = (
+            raw_action_data == stored_action
+            and calculate_effective_totals(action.proposal, engine.state)["effective_total"]
+            > Decimal(str(engine.state.private_profiles["buyer"]["budget"]))
+        )
+    legacy_acceptance_rejection = (
+        action.action_type == "ACCEPT"
+        and not event["validation_result"]["ok"]
+        and not (
+            event["event_id"] + 1 in transitions_by_id
+            and transitions_by_id[event["event_id"] + 1]["state_transition_summary"]
+            in {"Maximum rounds reached", "Acceptance rejected; turn switched to seller",
+                "Acceptance rejected; turn switched to buyer",
+                "Game ended: accepted proposal failed validation"}
+        )
+    )
+    if legacy_acceptance_rejection:
+        current_result = validate_action(event["actor"], action, engine.state)
+        if current_result.ok:
+            current_result = validate_reservation_utilities(
+                engine.state.active_proposal, engine.state
+            )
+        if current_result.to_dict() != event["validation_result"]:
+            raise ReplayDivergenceError("Legacy acceptance validation diverged")
+        return ValidationResult(**event["validation_result"])
+    if legacy_budget_rejection:
+        return ValidationResult(False, "BUDGET_EXCEEDED", "The proposed total exceeds the allowed budget")
+    return action
+
+
+def _verify_final_state(run: dict, engine, valid_actions: list[dict]):
+    """Verify final outcome, public transcript, and active proposal against persisted records."""
+    from .validator import calculate_effective_totals
+
     if run["outcome_status"] == "ERROR":
         engine.state.outcome = Outcome("ERROR")
         return engine.state

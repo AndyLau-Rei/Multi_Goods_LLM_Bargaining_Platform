@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .context import ExperimentContext, Factor, load_context
+from .context import ExperimentContext, load_context
 from .metrics import aggregate_run_metrics, collect_run_metrics
 from .storage import DEFAULT_DB_PATH
 

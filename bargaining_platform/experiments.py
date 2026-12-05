@@ -75,10 +75,6 @@ class ExperimentRunner:
         if self.condition_namespace is None and self.config_path is not None:
             self.condition_namespace = self.config_path.stem
 
-    @staticmethod
-    def condition_id(variation: dict[str, Any]) -> str:
-        return condition_id_for(variation)
-
     def run(self) -> list[ExperimentResult]:
         base_scenario = load_scenario(self._scenario_path())
         results: list[ExperimentResult] = []

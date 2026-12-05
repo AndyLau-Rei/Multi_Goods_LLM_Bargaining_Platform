@@ -179,7 +179,6 @@ def scenario_profile(scenario: dict[str, Any]) -> dict[str, Any]:
     limits = (scenario.get("legal_ranges") or {}).get("max_quantity") or {}
     catalog = scenario.get("catalog") or []
     items = []
-    quantities = []
     for item in catalog:
         item_id = item.get("id")
         stock = _integer(item.get("seller_stock"))
@@ -190,7 +189,6 @@ def scenario_profile(scenario: dict[str, Any]) -> dict[str, Any]:
         value = _fraction((buyer.get("unit_value") or {}).get(item_id))
         cost = _fraction((seller.get("unit_cost") or {}).get(item_id))
         surplus = value - cost if value is not None and cost is not None else None
-        quantities.append(quantity)
         items.append(
             {
                 "item_id": item_id,

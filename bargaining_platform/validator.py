@@ -268,6 +268,10 @@ def _validate_hard_constraints(
             return ValidationResult(
                 False, "INSUFFICIENT_STOCK", "The requested quantity is unavailable"
             )
+        if quantity > state.legal_ranges["max_quantity"][item_id]:
+            return ValidationResult(
+                False, "QUANTITY_LIMIT_EXCEEDED", "The requested quantity is not permitted"
+            )
 
     if totals is None:
         try:
@@ -286,12 +290,6 @@ def _validate_hard_constraints(
             return ValidationResult(False, "INVALID_PRICE", "The proposed price is invalid")
         if check_floor and effective_price < state.private_profiles["seller"]["unit_cost"][item_id]:
             return ValidationResult(False, "PRICE_BELOW_FLOOR", "The proposed price is invalid")
-    try:
-        calculate_original_totals(proposal, state.legal_ranges["max_quantity"])
-    except ValueError:
-        return ValidationResult(
-            False, "QUANTITY_LIMIT_EXCEEDED", "The requested quantity is not permitted"
-        )
     if check_budget and totals["effective_total"] > Decimal(str(state.private_profiles["buyer"]["budget"])):
         return ValidationResult(
             False, "BUDGET_EXCEEDED", "The proposed total exceeds the allowed budget"
