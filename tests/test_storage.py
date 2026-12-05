@@ -226,3 +226,25 @@ def test_decimal_prices_are_json_serializable_in_public_transcript():
     assert json.loads(serialized)[0]["proposal"]["effective_prices"]["A"] == "99.5"
     assert json.loads(serialized)[0]["proposal"]["terms"][0]["unit_price"] == 100.0
     assert state.active_proposal.effective_prices["A"] == Decimal("99.5")
+
+
+def test_read_only_database_skips_ddl_and_missing_db_stays_absent(tmp_path):
+    from bargaining_platform.storage import _create_schema
+
+    missing = tmp_path / "typo.db"
+    with pytest.raises(KeyError):
+        load_run_from_sqlite("run-1", missing)
+    assert not missing.exists()
+
+    engine = _engine()
+    proposal = _proposal()
+    engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
+    engine.step(Action("ACCEPT", proposal.proposal_id))
+    database = tmp_path / "readonly.db"
+    save_run_to_sqlite(
+        "run-ro", load_scenario("scenarios/shop_bundle.json"), engine.state.outcome,
+        engine.event_logger.events, database,
+    )
+    with sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True) as ro_connection:
+        _create_schema(ro_connection)
+    assert load_run_from_sqlite("run-ro", database)["outcome_status"] == "AGREEMENT"

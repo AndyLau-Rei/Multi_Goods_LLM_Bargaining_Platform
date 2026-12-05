@@ -111,22 +111,10 @@ class OpenAIAdapter(BaseLLMAdapter):
             ),
         }
         started = time.perf_counter()
-        for attempt in range(self.max_api_retries + 1):
-            try:
-                response = self._request_json(payload)
-                break
-            except Exception as exc:
-                if not _retryable(exc) or attempt >= self.max_api_retries:
-                    attempts = (
-                        f" (attempt {attempt + 1}/{self.max_api_retries + 1})"
-                        if self.max_api_retries and attempt
-                        else ""
-                    )
-                    raise AdapterError(
-                        f"{self.provider} model '{self.model}' request failed{attempts}: "
-                        f"{_error_detail(exc, self.api_key)}"
-                    ) from exc
-                time.sleep(self.backoff_seconds * (2**attempt))
+        response, api_attempts = _call_with_retry(
+            lambda: self._request_json(payload),
+            self.provider, self.model, self.api_key, self.max_api_retries, self.backoff_seconds,
+        )
         text = _response_text(response)
         usage = response.get("usage") or {}
         metadata = _metadata(
@@ -137,7 +125,7 @@ class OpenAIAdapter(BaseLLMAdapter):
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
         )
-        metadata["api_attempts"] = attempt + 1
+        metadata["api_attempts"] = api_attempts
         return GenerationResult(text=text, metadata=metadata)
 
     def _request_json(self, payload: dict) -> dict:
@@ -150,8 +138,7 @@ class OpenAIAdapter(BaseLLMAdapter):
             },
             method="POST",
         )
-        with urlopen(request, timeout=self.timeout) as response:
-            return json.loads(response.read().decode("utf-8"))
+        return _open_json(request, self.timeout)
 
 
 class GeminiAdapter(BaseLLMAdapter):
@@ -212,23 +199,10 @@ class GeminiAdapter(BaseLLMAdapter):
             },
             method="POST",
         )
-        for attempt in range(self.max_api_retries + 1):
-            try:
-                with urlopen(request, timeout=self.timeout) as response:
-                    result = json.loads(response.read().decode("utf-8"))
-                break
-            except Exception as exc:
-                if not _retryable(exc) or attempt >= self.max_api_retries:
-                    attempts = (
-                        f" (attempt {attempt + 1}/{self.max_api_retries + 1})"
-                        if self.max_api_retries and attempt
-                        else ""
-                    )
-                    raise AdapterError(
-                        f"gemini model '{self.model}' request failed{attempts}: "
-                        f"{_error_detail(exc, self.api_key)}"
-                    ) from exc
-                time.sleep(self.backoff_seconds * (2**attempt))
+        result, api_attempts = _call_with_retry(
+            lambda: _open_json(request, self.timeout),
+            "gemini", self.model, self.api_key, self.max_api_retries, self.backoff_seconds,
+        )
         try:
             text = result["candidates"][0]["content"]["parts"][0]["text"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -246,8 +220,38 @@ class GeminiAdapter(BaseLLMAdapter):
             prompt_tokens=usage.get("promptTokenCount"),
             completion_tokens=usage.get("candidatesTokenCount"),
         )
-        metadata["api_attempts"] = attempt + 1
+        metadata["api_attempts"] = api_attempts
         return GenerationResult(text, metadata)
+
+
+def _open_json(request: Request, timeout: float) -> dict:
+    with urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _call_with_retry(
+    request_fn,
+    provider: str,
+    model: str,
+    api_key: str | None,
+    max_api_retries: int,
+    backoff_seconds: float,
+) -> tuple[dict, int]:
+    for attempt in range(max_api_retries + 1):
+        try:
+            return request_fn(), attempt + 1
+        except Exception as exc:
+            if not _retryable(exc) or attempt >= max_api_retries:
+                attempts = (
+                    f" (attempt {attempt + 1}/{max_api_retries + 1})"
+                    if max_api_retries and attempt
+                    else ""
+                )
+                raise AdapterError(
+                    f"{provider} model '{model}' request failed{attempts}: "
+                    f"{_error_detail(exc, api_key)}"
+                ) from exc
+            time.sleep(backoff_seconds * (2**attempt))
 
 
 def _retryable(error: Exception) -> bool:

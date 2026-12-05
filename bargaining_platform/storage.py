@@ -88,7 +88,26 @@ def _json_text(value: Any) -> str:
     return json.dumps(json_safe(value), ensure_ascii=False, separators=(",", ":"))
 
 
+_REQUIRED_TABLES = {"runs", "events", "prompts"}
+_REQUIRED_RUN_COLUMNS = {"condition_id", "model_config_json", "error_message"}
+_REQUIRED_EVENT_COLUMNS = {"metadata_json", "round_number"}
+
+
 def _create_schema(connection: sqlite3.Connection) -> None:
+    tables = {
+        row[0]
+        for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }
+    if _REQUIRED_TABLES <= tables:
+        run_columns = {row[1] for row in connection.execute("PRAGMA table_info(runs)")}
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(events)")}
+        if (
+            _REQUIRED_RUN_COLUMNS <= run_columns
+            and "created_at" not in run_columns
+            and _REQUIRED_EVENT_COLUMNS <= columns
+            and "timestamp" not in columns
+        ):
+            return
     connection.executescript(
         """
         CREATE TABLE IF NOT EXISTS runs (
