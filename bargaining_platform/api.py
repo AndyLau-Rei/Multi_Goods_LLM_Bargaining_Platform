@@ -148,10 +148,13 @@ def prompts() -> dict[str, Any]:
 @app.get("/scenarios")
 def scenarios() -> list[dict[str, str]]:
     """List scenario files available to the local viewer."""
-    return [
-        {"id": f"scenarios/{path.name}", "name": load_scenario(str(path))["scenario_id"]}
-        for path in sorted(_SCENARIO_DIR.glob("*.json"))
-    ]
+    items = []
+    for path in sorted(_SCENARIO_DIR.glob("*.json")):
+        try:
+            items.append({"id": f"scenarios/{path.name}", "name": load_scenario(str(path))["scenario_id"]})
+        except ValueError:
+            _logger.warning("Skipping invalid scenario file: %s", path.name)
+    return items
 
 
 def _scenario_path(scenario_id: str) -> Path:

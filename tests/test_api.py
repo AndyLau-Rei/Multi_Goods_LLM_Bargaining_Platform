@@ -324,6 +324,20 @@ def test_scenarios_endpoint_is_independent_of_working_directory(tmp_path, monkey
     }
 
 
+def test_scenarios_endpoint_skips_invalid_scenario_files(tmp_path, monkeypatch):
+    (tmp_path / "valid.json").write_text(
+        Path("scenarios/single_product.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    (tmp_path / "broken.json").write_text("{not valid json", encoding="utf-8")
+    monkeypatch.setattr(api_module, "_SCENARIO_DIR", tmp_path)
+
+    response = TestClient(app).get("/scenarios")
+
+    assert response.status_code == 200
+    assert response.json() == [{"id": "scenarios/valid.json", "name": "single_product"}]
+
+
 def test_start_run_rejects_scenario_outside_repository_scenarios(tmp_path, monkeypatch):
     monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
     response = TestClient(app).post("/runs", json={"scenario_id": "../README.md"})

@@ -108,7 +108,10 @@ def figure_specs(dataset: dict[str, Any]) -> list[FigureSpec]:
         ),
         FigureSpec(
             "round_trace",
-            requires=lambda data: any(len(run["price_path"]) >= 2 for run in data["runs"]),
+            requires=lambda data: any(
+                run["status"] == "AGREEMENT" and len(run["price_path"]) >= 2
+                for run in data["runs"]
+            ),
             reason=lambda data: "no run has at least two proposals to trace",
             draw=_draw_round_trace,
         ),

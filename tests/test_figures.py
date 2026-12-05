@@ -174,3 +174,18 @@ def test_unknown_scenario_needs_no_code_changes(tmp_path):
     assert result["factors"] == []
     assert (tmp_path / "report" / "figures" / "outcome_mix.png").exists()
     assert (tmp_path / "report" / "figures" / "utility.png").exists()
+
+
+def test_round_trace_is_skipped_when_no_run_agrees(tmp_path):
+    db_path = tmp_path / "runs.db"
+    scenario = load_scenario("scenarios/shop_bundle.json")
+    proposal = Proposal("p1", [Term("purchase", "A", 1, 120, unit="piece")], [], "", {"A": 120})
+    counter = Proposal("p2", [Term("purchase", "A", 1, 100, unit="piece")], [], "", {"A": 100})
+    logger = EventLogger()
+    logger.append("ACTION_ATTEMPT", "seller", parsed_action={"action_type": "PROPOSE", "proposal": proposal.to_dict()}, validation_result={"ok": True}, round_number=1)
+    logger.append("ACTION_ATTEMPT", "buyer", parsed_action={"action_type": "COUNTER", "proposal": counter.to_dict()}, validation_result={"ok": True}, round_number=1)
+    save_run_to_sqlite("no-agree-1", scenario, {"status": "NO_DEAL"}, logger.events, db_path)
+
+    result = generate_report(db_path, tmp_path / "report")
+    assert not (tmp_path / "report" / "figures" / "round_trace.png").exists()
+    assert any(entry["id"] == "round_trace" for entry in result["skipped_figures"])
