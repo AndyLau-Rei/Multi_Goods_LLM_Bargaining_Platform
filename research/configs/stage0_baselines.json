@@ -1,0 +1,15 @@
+{
+  "namespace": "stage0_baselines",
+  "repetitions": 1,
+  "db_path": "research/runs/stage0_baselines.db",
+  "matrix": {
+    "zopas": ["wide_zopa", "impasse", "trap"],
+    "info_levels": ["symmetric", "semi_symmetric", "asymmetric"],
+    "contract_arms": ["cond_discount", "net_bundle", "single_only"],
+    "max_rounds": [8, 16],
+    "model_pairs": [
+      ["bundle_aware_conceder", "bundle_aware_conceder"],
+      ["single_item_conceder", "single_item_conceder"]
+    ]
+  }
+}

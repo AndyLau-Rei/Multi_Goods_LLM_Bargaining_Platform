@@ -1,0 +1,71 @@
+{
+  "namespace": "stage1_pilot",
+  "repetitions": 10,
+  "db_path": "research/runs/stage1_pilot.db",
+  "cells": [
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "symmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "trap",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "deepseek-chat"
+    },
+    {
+      "zopa": "trap",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "deepseek-chat",
+      "buyer_model": "deepseek-chat"
+    }
+  ]
+}

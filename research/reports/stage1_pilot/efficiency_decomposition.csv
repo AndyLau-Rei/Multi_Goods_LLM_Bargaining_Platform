@@ -1,0 +1,9 @@
+model_pair,zopa,info_level,contract_arm,max_rounds,structurally_feasible,deal_count,gft_global_opt,gft_realized_mean,total_gap_mean,structural_loss_mean,within_feature_loss_mean,global_efficiency_mean
+deepseek-chat vs deepseek-chat,impasse,asymmetric,cond_discount,8,True,1,380.0,380.0,0.0,0.0,0.0,1.0
+deepseek-chat vs deepseek-chat,impasse,asymmetric,net_bundle,8,True,2,380.0,360.0,20.0,0.0,20.0,0.9473684210526316
+deepseek-chat vs deepseek-chat,impasse,symmetric,cond_discount,8,True,5,380.0,368.0,12.0,0.0,12.0,0.968421052631579
+deepseek-chat vs deepseek-chat,impasse,symmetric,net_bundle,8,True,6,380.0,380.0,0.0,0.0,0.0,1.0
+deepseek-chat vs deepseek-chat,trap,asymmetric,cond_discount,8,True,0,300.0,,,,,
+deepseek-chat vs deepseek-chat,trap,asymmetric,net_bundle,8,True,5,300.0,300.0,0.0,0.0,0.0,1.0
+deepseek-chat vs deepseek-chat,wide_zopa,asymmetric,cond_discount,8,True,0,380.0,,,,,
+deepseek-chat vs deepseek-chat,wide_zopa,asymmetric,net_bundle,8,True,2,380.0,310.0,70.0,40.0,30.0,0.8157894736842105

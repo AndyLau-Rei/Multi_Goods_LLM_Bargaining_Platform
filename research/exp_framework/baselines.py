@@ -456,6 +456,11 @@ _BASELINE_FACTORIES = {
 }
 
 
+def is_baseline_model(alias: str) -> bool:
+    """Return True if alias refers to a deterministic script baseline."""
+    return alias in _BASELINE_FACTORIES
+
+
 def baseline_adapter_builder(
     seller_model: str, buyer_model: str, _cell: dict[str, Any]
 ) -> tuple[dict[str, BaseLLMAdapter], dict[str, Any]]:

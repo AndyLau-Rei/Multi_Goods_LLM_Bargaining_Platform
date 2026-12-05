@@ -17,6 +17,7 @@ from bargaining_platform.experiments import condition_id_for
 from bargaining_platform.provider_factory import create_role_adapters, resolve_models
 from bargaining_platform.storage import ReplayDivergenceError, replay_run
 
+from .baselines import baseline_adapter_builder, is_baseline_model
 from .health_check import assert_models_healthy
 from .runner_ext import prepare_cell_scenario, run_experiment_negotiation
 from .scenarios import load_research_scenario
@@ -131,8 +132,10 @@ def verify_db_replays(db_path: str | Path) -> dict[str, Any]:
 
 
 def _default_adapter_builder(
-    seller_model: str, buyer_model: str, _cell: dict[str, Any]
+    seller_model: str, buyer_model: str, cell: dict[str, Any]
 ) -> tuple[dict[str, Any], dict[str, Any]]:
+    if is_baseline_model(seller_model) and is_baseline_model(buyer_model):
+        return baseline_adapter_builder(seller_model, buyer_model, cell)
     models, registry_version = resolve_models(seller_model, buyer_model)
     return create_role_adapters(models, registry_version)
 
@@ -177,8 +180,11 @@ def run_batch(
     if pending and not skip_health_check and adapter_builder is None:
         aliases: list[str] = []
         for cell, _, _, _ in pending:
-            aliases.extend((cell["seller_model"], cell["buyer_model"]))
-        assert_models_healthy(aliases)
+            for alias in (cell["seller_model"], cell["buyer_model"]):
+                if not is_baseline_model(alias):
+                    aliases.append(alias)
+        if aliases:
+            assert_models_healthy(aliases)
 
     builder = adapter_builder or _default_adapter_builder
     db_lock = threading.Lock()
