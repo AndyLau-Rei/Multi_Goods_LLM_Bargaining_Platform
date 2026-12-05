@@ -101,6 +101,19 @@ class ExperimentRunner:
                 condition["seller_model"] = seller_model
             if buyer_model is not None:
                 condition["buyer_model"] = buyer_model
+            prompts = {
+                role: {
+                    "name": Path(path).name,
+                    "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
+                }
+                for role, path in (
+                    ("seller", self.seller_prompt_path),
+                    ("buyer", self.buyer_prompt_path),
+                )
+                if path is not None
+            }
+            if prompts:
+                condition["prompts"] = prompts
             condition_id = condition_id_for(condition, self.condition_namespace)
             scenario = deepcopy(base_scenario)
             overrides = {

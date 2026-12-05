@@ -91,3 +91,31 @@ def test_blank_cli_model_alias_is_rejected_instead_of_using_config_default(tmp_p
 
     with pytest.raises(ValueError, match="^UNKNOWN_MODEL$"):
         runner.run()
+
+
+def test_experiment_runner_hashes_custom_prompts_into_condition_id(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        experiment_module,
+        "run_llm_negotiation",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            state=SimpleNamespace(outcome=SimpleNamespace(status="AGREEMENT"))
+        ),
+    )
+    monkeypatch.setattr(
+        experiment_module,
+        "create_role_adapters",
+        lambda *_args: ({"seller": object(), "buyer": object()}, {"execution": "test"}),
+    )
+    prompt_a = tmp_path / "seller_a.txt"
+    prompt_b = tmp_path / "seller_b.txt"
+    prompt_a.write_text("prompt A", encoding="utf-8")
+    prompt_b.write_text("prompt B", encoding="utf-8")
+    config = {
+        "repetitions": 1,
+        "scenario_path": "scenarios/shop_bundle.json",
+        "variations": [{}],
+    }
+
+    res_a = ExperimentRunner(config, db_path=tmp_path / "a.db", seller_prompt_path=prompt_a).run()
+    res_b = ExperimentRunner(config, db_path=tmp_path / "b.db", seller_prompt_path=prompt_b).run()
+    assert res_a[0].condition_id != res_b[0].condition_id
