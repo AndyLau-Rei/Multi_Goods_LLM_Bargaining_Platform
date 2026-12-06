@@ -124,3 +124,42 @@ def test_health_check_forwards_generation_params_and_blocks_unsupported_thinking
     assert len(results) == 1
     assert results[0]["ok"] is False
     assert "UNSUPPORTED_THINKING_MODE" in results[0]["error"]
+
+
+def test_write_health_report_includes_generation_params(tmp_path: Path, monkeypatch):
+    from research.exp_framework import health_check
+
+    params = {"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False}
+    monkeypatch.setenv("LLM_API_KEY", "test-secret")
+    monkeypatch.setattr(
+        health_check,
+        "probe_adapter",
+        lambda alias, adapter: {"alias": alias, "ok": True, "latency_ms": 12.3, "error": None},
+    )
+
+    rc = health_check.main([
+        "--models", "kimi-k2.6", "deepseek-chat",
+        "--temperature", "0.7",
+        "--max-tokens", "1024",
+        "--disable-thinking",
+        "--out", str(tmp_path),
+    ])
+    assert rc == 0
+
+    md = (tmp_path / "stage2_provider_health_report.md").read_text(encoding="utf-8")
+    assert "# Stage 2 Provider Pre-Flight Health Report" in md
+    assert "- **Generation Params**: `{\"enable_thinking\": false, \"max_tokens\": 1024, \"temperature\": 0.7}`" in md
+    assert "| Alias | Status | Latency (ms) | Effective Generation Params | Error |" in md
+    assert not re.search(r"[\u4e00-\u9fff]", md)
+
+    loaded = json.loads((tmp_path / "stage2_provider_health_results.json").read_text(encoding="utf-8"))
+    by_alias = {entry["alias"]: entry for entry in loaded}
+    assert by_alias["kimi-k2.6"]["generation_params"] == {
+        "enable_thinking": False,
+        "max_tokens": 1024,
+        "temperature": 0.7,
+    }
+    assert by_alias["deepseek-chat"]["generation_params"] == {
+        "max_tokens": 1024,
+        "temperature": 0.7,
+    }

@@ -2,7 +2,9 @@
 
 - **Review Date**: `2026-12-06`
 - **Data Source**: [stage1_pilot.db](file:///d:/Programming/workplace_common/FYP/Multi_Goods_LLM_Bargaining_Platform/research/runs/stage1_pilot.db) (`80 / 80` runs re-executed after applying the symmetric `omit effective_prices` prompt fix)
-- **Freeze Manifest**: [stage2_freeze_manifest.json](file:///d:/Programming/workplace_common/FYP/Multi_Goods_LLM_Bargaining_Platform/research/configs/stage2_freeze_manifest.json) (`freeze_version: stage2-v1`)
+- **Freeze Manifest**: [stage2_freeze_manifest.json](file:///d:/Programming/workplace_common/FYP/Multi_Goods_LLM_Bargaining_Platform/research/configs/stage2_freeze_manifest.json) (`freeze_version: stage2-v5`)
+- **Stage 2 Target Models**: `claude-haiku-5-5`, `deepseek-chat`, `kimi-k2.6`
+- **Frozen Shared Hyperparameters**: `temperature = 0.7`, `max_tokens = 1024`, `enable_thinking = false`
 
 ---
 
@@ -12,7 +14,7 @@
 |---|---|---|
 | **Gate 0 (Engineering & Audit Gate)** | **PASS** | `ERROR = 0/80 (0.0%)`, `INVALID_ACTION = 0/80 (0.0%)`, `replay_run = 80/80 (100%)`, identity error `0.00e+00`, `stale_effective_prices = 0` |
 | **Branch Gate (Branch A vs. B)** | **Branch A (Freeze Templates & Proceed to Stage 2)** | Bundle deal rates in `impasse × symmetric` are `30%` (`cond_discount`) and `20%` (`net_bundle`), both meeting the `>= 20%` threshold; no Branch B diagnostic scaffold required |
-| **Stage 2 Release Status** | **GO (Approved to Launch Milestone 3)** | All 6 prompt templates, 6 scenario files, and 2 Stage 2 batch configs are SHA-256 frozen |
+| **Stage 2 Release Status** | **GO (Approved to Launch Milestone 3)** | All 6 prompt templates, 6 scenario files, 2 Stage 2 batch configs, target model roster, and shared generation hyperparameters are SHA-256 frozen (`stage2-v5`) |
 
 ---
 
@@ -60,27 +62,30 @@ Full 64-character SHA-256 hashes are recorded in [stage2_freeze_manifest.json](f
 | Scenario | `trap_single.json` | 1-item | `6a96b77d7e947f9d` |
 | Scenario | `wide_zopa_multi.json` | 2-item | `b2a6a6380b5ed20d` |
 | Scenario | `wide_zopa_single.json` | 1-item | `6c901063baa5358a` |
-| Stage 2 Config | [stage2_full_54.json](file:///d:/Programming/workplace_common/FYP/Multi_Goods_LLM_Bargaining_Platform/research/configs/stage2_full_54.json) | `162` cells × `20` reps = `3,240` runs | See manifest |
-| Stage 2 Config | [stage2_crossplay.json](file:///d:/Programming/workplace_common/FYP/Multi_Goods_LLM_Bargaining_Platform/research/configs/stage2_crossplay.json) | `36` cells × `20` reps = `720` runs | See manifest |
+| Stage 2 Config | [stage2_full_54.json](file:///d:/Programming/workplace_common/FYP/Multi_Goods_LLM_Bargaining_Platform/research/configs/stage2_full_54.json) | `162` cells × `20` reps = `3,240` runs (`stage2_main_v2.db`) | `5d6130b27486419c` |
+| Stage 2 Config | [stage2_crossplay.json](file:///d:/Programming/workplace_common/FYP/Multi_Goods_LLM_Bargaining_Platform/research/configs/stage2_crossplay.json) | `36` cells × `20` reps = `720` runs (`stage2_crossplay_v2.db`) | `dbf97633312fa789` |
+| Hyperparameters | `frozen_generation_params` | `temperature=0.7`, `max_tokens=1024`, `enable_thinking=false` | Locked in manifest |
 
 ---
 
 ## 5. Milestone 3 (Stage 2) Launch Handoff Checklist
 
-1. **Multi-Provider Health Check** (verify all 3 models; if a provider is regionally unavailable, substitute another whitelisted healthy model and update only the model roster):
+1. **Multi-Provider Health Check** (probe all 3 target models with matching frozen hyperparameters):
    ```powershell
-   python -m research.exp_framework.health_check --models deepseek-chat gpt-4o-mini qwen-plus
+   python -m research.exp_framework.health_check --models claude-haiku-5-5 deepseek-chat kimi-k2.6 --temperature 0.7 --max-tokens 1024 --disable-thinking --out research/reports/stage2_preflight
    ```
-2. **Execute Block 2A (Full 54-cell × 3-model self-play matrix, 3,240 runs)**:
+2. **Execute Block 2A (Full 54-cell × 3-model self-play matrix, 3,240 runs -> `research/runs/stage2_main_v2.db`)**:
    ```powershell
-   python -m research.exp_framework.batch_runner --config research/configs/stage2_full_54.json --max-workers 4 --rate-limit-delay 0.2
+   python -m research.exp_framework.batch_runner --config research/configs/stage2_full_54.json --max-workers 4 --rate-limit-delay 0.2 --max-consecutive-errors 5
    ```
-3. **Execute Block 2B (Cross-provider 6 directed pairs, 720 runs)**:
+   *(Optional staged wave: add `--max-reps 10` and/or `--models <alias>` for Wave 1 interim checks before scaling to `20`.)*
+3. **Execute Block 2B (Cross-provider 6 directed pairs, 720 runs -> `research/runs/stage2_crossplay_v2.db`)**:
    ```powershell
-   python -m research.exp_framework.batch_runner --config research/configs/stage2_crossplay.json --max-workers 4 --rate-limit-delay 0.2
+   python -m research.exp_framework.batch_runner --config research/configs/stage2_crossplay.json --max-workers 4 --rate-limit-delay 0.2 --max-consecutive-errors 5
    ```
-4. **Dual-Pipeline Statistical & Deep Diagnostic Reporting**:
+4. **Statistical, Hypothesis & Deep Diagnostic Reporting**:
    ```powershell
-   python -m research.exp_framework.analysis --db-path research/runs/stage2_main.db --out research/reports/stage2_final
-   python -m research.exp_framework.diagnostics --db-path research/runs/stage2_main.db --out research/reports/stage2_final
+   python -m research.exp_framework.analysis --db-path research/runs/stage2_main_v2.db --out research/reports/stage2_final
+   python -m research.exp_framework.diagnostics --db-path research/runs/stage2_main_v2.db --out research/reports/stage2_final
+   python -m research.exp_framework.stage2_hypothesis_report --db-path research/runs/stage2_main_v2.db --out research/reports/stage2_final
    ```

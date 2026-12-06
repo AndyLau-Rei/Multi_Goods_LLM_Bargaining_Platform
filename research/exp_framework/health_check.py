@@ -81,8 +81,11 @@ def check_models_health(
         try:
             if adapter_factory is not None:
                 adapter = adapter_factory(alias)
+                effective_params = dict(
+                    getattr(adapter, "generation_params", None) or requested_params
+                )
             else:
-                adapters, _ = create_provider_role_adapters(
+                adapters, model_config = create_provider_role_adapters(
                     alias,
                     alias,
                     shared_key=shared_key,
@@ -92,15 +95,20 @@ def check_models_health(
                     generation_params=requested_params or None,
                 )
                 adapter = adapters["seller"]
+                effective_params = dict(
+                    (model_config.get("roles") or {}).get("seller", {}).get("generation_params")
+                    or {}
+                )
         except Exception as exc:
             results.append({
                 "alias": alias,
                 "ok": False,
                 "latency_ms": 0.0,
                 "error": str(exc) or type(exc).__name__,
+                "generation_params": dict(requested_params),
             })
             continue
-        results.append(probe_adapter(alias, adapter))
+        results.append({**probe_adapter(alias, adapter), "generation_params": effective_params})
     return results
 
 
@@ -131,26 +139,48 @@ def assert_models_healthy(
     return results
 
 
-def write_health_report(results: list[dict[str, Any]], out_dir: str | Path) -> Path:
+def write_health_report(
+    results: list[dict[str, Any]],
+    out_dir: str | Path,
+    *,
+    generation_params: Mapping[str, Any] | None = None,
+) -> Path:
     """Write JSON and English Markdown pre-flight health reports to out_dir."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    requested_params = normalize_generation_params(generation_params)
+    enriched_results: list[dict[str, Any]] = []
+    for r in results:
+        entry = dict(r)
+        if entry.get("generation_params") is None and requested_params:
+            entry["generation_params"] = dict(requested_params)
+        enriched_results.append(entry)
     (out / "stage2_provider_health_results.json").write_text(
-        json.dumps(results, indent=2) + "\n", encoding="utf-8"
+        json.dumps(enriched_results, indent=2) + "\n", encoding="utf-8"
     )
-    passed = sum(1 for r in results if r.get("ok"))
+    passed = sum(1 for r in enriched_results if r.get("ok"))
+    params_summary = (
+        f"`{json.dumps(requested_params, sort_keys=True)}`"
+        if requested_params
+        else "`default (none)`"
+    )
     lines = [
         "# Stage 2 Provider Pre-Flight Health Report",
         "",
-        f"- **Summary**: `{passed} / {len(results)}` models passed pre-flight JSON probe",
+        f"- **Summary**: `{passed} / {len(enriched_results)}` models passed pre-flight JSON probe",
+        f"- **Generation Params**: {params_summary}",
         "",
-        "| Alias | Status | Latency (ms) | Error |",
-        "|---|---|---|---|",
+        "| Alias | Status | Latency (ms) | Effective Generation Params | Error |",
+        "|---|---|---|---|---|",
     ]
-    for r in results:
+    for r in enriched_results:
         status = "PASS" if r.get("ok") else "FAIL"
         err = (r.get("error") or "").replace("|", "\\|").replace("\n", " ")
-        lines.append(f"| `{r.get('alias')}` | {status} | {r.get('latency_ms', 0.0):.2f} | {err or '-'} |")
+        eff_params = r.get("generation_params")
+        eff_str = f"`{json.dumps(eff_params, sort_keys=True)}`" if eff_params else "-"
+        lines.append(
+            f"| `{r.get('alias')}` | {status} | {r.get('latency_ms', 0.0):.2f} | {eff_str} | {err or '-'} |"
+        )
     report_path = out / "stage2_provider_health_report.md"
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return report_path
@@ -182,7 +212,9 @@ def main(argv: list[str] | None = None) -> int:
         args.models, generation_params=generation_params or None
     )
     if args.out is not None:
-        write_health_report(results, args.out)
+        write_health_report(
+            results, args.out, generation_params=generation_params or None
+        )
     failures = [r for r in results if not r["ok"]]
     if failures:
         summary = "; ".join(f"{r['alias']}: {r['error']}" for r in failures)
