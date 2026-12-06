@@ -1,20 +1,43 @@
 [
   {
+    "alias": "gpt-5.4-nano",
+    "ok": true,
+    "latency_ms": 1281.76,
+    "error": null,
+    "generation_params": {
+      "temperature": 0.7,
+      "max_tokens": 1024
+    }
+  },
+  {
     "alias": "claude-haiku-5-5",
     "ok": true,
-    "latency_ms": 2143.55,
-    "error": null
+    "latency_ms": 2703.09,
+    "error": null,
+    "generation_params": {
+      "temperature": 0.7,
+      "max_tokens": 1024
+    }
   },
   {
-    "alias": "deepseek-chat",
+    "alias": "glm-5.3-flash",
     "ok": true,
-    "latency_ms": 360.53,
-    "error": null
+    "latency_ms": 4516.45,
+    "error": null,
+    "generation_params": {
+      "temperature": 0.7,
+      "max_tokens": 1024,
+      "enable_thinking": false
+    }
   },
   {
-    "alias": "kimi-k2.6",
+    "alias": "deepseek-flash",
     "ok": true,
-    "latency_ms": 2507.1,
-    "error": null
+    "latency_ms": 732.22,
+    "error": null,
+    "generation_params": {
+      "temperature": 0.7,
+      "max_tokens": 1024
+    }
   }
 ]

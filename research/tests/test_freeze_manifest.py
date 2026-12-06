@@ -40,17 +40,17 @@ def test_stage2_configs_expansion_and_whitelisted_models():
 
     full_cfg = json.loads(Path("research/configs/stage2_full_54.json").read_text(encoding="utf-8"))
     full_cells = expand_batch_cells(full_cfg)
-    assert len(full_cells) == 162
+    assert len(full_cells) == 216
     assert full_cfg["repetitions"] == 20
     full_cids = {cell_condition_id(c, full_cfg["namespace"]) for c in full_cells}
-    assert len(full_cids) == 162
+    assert len(full_cids) == 216
 
     cross_cfg = json.loads(Path("research/configs/stage2_crossplay.json").read_text(encoding="utf-8"))
     cross_cells = expand_batch_cells(cross_cfg)
-    assert len(cross_cells) == 36
+    assert len(cross_cells) == 72
     assert cross_cfg["repetitions"] == 20
     cross_cids = {cell_condition_id(c, cross_cfg["namespace"]) for c in cross_cells}
-    assert len(cross_cids) == 36
+    assert len(cross_cids) == 72
 
     for cell in full_cells + cross_cells:
         assert cell["seller_model"] in enabled_aliases
@@ -58,7 +58,7 @@ def test_stage2_configs_expansion_and_whitelisted_models():
 
     manifest = json.loads(Path("research/configs/stage2_freeze_manifest.json").read_text(encoding="utf-8"))
     expected_params = {"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False}
-    assert manifest["freeze_version"] == "stage2-v5"
+    assert manifest["freeze_version"] == "stage2-v6"
     assert manifest["frozen_generation_params"] == expected_params
     assert full_cfg["db_path"] == "research/runs/stage2_main_v2.db"
     assert cross_cfg["db_path"] == "research/runs/stage2_crossplay_v2.db"

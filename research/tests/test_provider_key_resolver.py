@@ -84,7 +84,7 @@ def test_create_provider_role_adapters_forwards_generation_params_and_validates_
     env = {"LLM_API_KEY": "shared-secret"}
     params = {"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False}
     adapters, model_config = create_provider_role_adapters(
-        "kimi-k2.6", "deepseek-chat", env=env, generation_params=params
+        "glm-5.3-flash", "deepseek-flash", env=env, generation_params=params
     )
     assert adapters["seller"].generation_params == {
         "temperature": 0.7,
@@ -108,8 +108,8 @@ def test_create_provider_role_adapters_forwards_generation_params_and_validates_
 
     with pytest.raises(ValueError, match="^UNSUPPORTED_THINKING_MODE$"):
         create_provider_role_adapters(
-            "kimi-k2.6",
-            "deepseek-chat",
+            "glm-5.3-flash",
+            "deepseek-flash",
             env=env,
             generation_params={"enable_thinking": True},
         )
@@ -117,7 +117,7 @@ def test_create_provider_role_adapters_forwards_generation_params_and_validates_
 
 def test_health_check_forwards_generation_params_and_blocks_unsupported_thinking():
     results = check_models_health(
-        ["deepseek-chat"],
+        ["deepseek-flash"],
         shared_key="shared-secret",
         generation_params={"enable_thinking": True},
     )
@@ -138,7 +138,7 @@ def test_write_health_report_includes_generation_params(tmp_path: Path, monkeypa
     )
 
     rc = health_check.main([
-        "--models", "kimi-k2.6", "deepseek-chat",
+        "--models", "glm-5.3-flash", "deepseek-flash",
         "--temperature", "0.7",
         "--max-tokens", "1024",
         "--disable-thinking",
@@ -154,12 +154,12 @@ def test_write_health_report_includes_generation_params(tmp_path: Path, monkeypa
 
     loaded = json.loads((tmp_path / "stage2_provider_health_results.json").read_text(encoding="utf-8"))
     by_alias = {entry["alias"]: entry for entry in loaded}
-    assert by_alias["kimi-k2.6"]["generation_params"] == {
+    assert by_alias["glm-5.3-flash"]["generation_params"] == {
         "enable_thinking": False,
         "max_tokens": 1024,
         "temperature": 0.7,
     }
-    assert by_alias["deepseek-chat"]["generation_params"] == {
+    assert by_alias["deepseek-flash"]["generation_params"] == {
         "max_tokens": 1024,
         "temperature": 0.7,
     }

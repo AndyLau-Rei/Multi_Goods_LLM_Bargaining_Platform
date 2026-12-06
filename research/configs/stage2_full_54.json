@@ -13,9 +13,10 @@
     "contract_arms": ["cond_discount", "net_bundle", "single_only"],
     "max_rounds": [8, 16],
     "model_pairs": [
+      ["gpt-5.4-nano", "gpt-5.4-nano"],
       ["claude-haiku-5-5", "claude-haiku-5-5"],
-      ["deepseek-chat", "deepseek-chat"],
-      ["kimi-k2.6", "kimi-k2.6"]
+      ["glm-5.3-flash", "glm-5.3-flash"],
+      ["deepseek-flash", "deepseek-flash"]
     ]
   }
 }

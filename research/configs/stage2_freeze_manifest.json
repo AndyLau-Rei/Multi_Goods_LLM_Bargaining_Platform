@@ -1,5 +1,5 @@
 {
-  "freeze_version": "stage2-v5",
+  "freeze_version": "stage2-v6",
   "frozen_at": "2026-12-06",
   "gate_decision": {
     "gate0_status": "PASS",
@@ -85,23 +85,24 @@
   "stage2_configs": {
     "stage2_full_54": {
       "path": "research/configs/stage2_full_54.json",
-      "sha256": "5d6130b27486419c19efd580ffd4de7088882335827d1002dc34f8060a340f11",
-      "cell_count": 162,
+      "sha256": "19d38cf612b6af5cce0c915b501f43ebc86e7bb437f2e1121bcf13027bf98599",
+      "cell_count": 216,
       "repetitions": 20,
-      "total_runs": 3240
+      "total_runs": 4320
     },
     "stage2_crossplay": {
       "path": "research/configs/stage2_crossplay.json",
-      "sha256": "dbf97633312fa7892caa2d61595a44d44c4f169b656c49bf1e0e9f6954b90823",
-      "cell_count": 36,
+      "sha256": "2ca55456e16a3d128075713543103093e468906d75c26b0c94878eeabaf30ecd",
+      "cell_count": 72,
       "repetitions": 20,
-      "total_runs": 720
+      "total_runs": 1440
     }
   },
   "stage2_target_models": [
+    "gpt-5.4-nano",
     "claude-haiku-5-5",
-    "deepseek-chat",
-    "kimi-k2.6"
+    "glm-5.3-flash",
+    "deepseek-flash"
   ],
   "frozen_generation_params": {
     "temperature": 0.7,
