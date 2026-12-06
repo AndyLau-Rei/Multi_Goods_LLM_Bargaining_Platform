@@ -92,6 +92,16 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
     npb_structural_rows: list[dict[str, Any]] = []
     failed_accept_records: list[dict[str, Any]] = []
     excerpts: dict[str, dict[str, Any]] = {}
+    m1_agg: dict[tuple[str, str, str, str], dict[str, Any]] = collections.defaultdict(
+        lambda: {"n_proposals": 0, "cost_wall_hits": 0, "sum_cost": 0.0, "sum_qA": 0, "sum_qB": 0, "qa_45_hits": 0}
+    )
+    m3_agg: dict[tuple[str, str], dict[str, Any]] = collections.defaultdict(
+        lambda: {
+            "n_runs": 0, "seller_proposals": 0, "seller_over_budget": 0, "over_budget_excess_sum": 0.0,
+            "walk_aways": 0, "seller_walk_aways": 0, "buyer_walk_aways": 0, "walk_away_round_sum": 0,
+            "alpha_ps": [], "net_shares": [], "npbs": [],
+        }
+    )
 
     for run_id in run_ids:
         run = load_run_from_sqlite(run_id, database)
@@ -114,7 +124,14 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
         run_has_cond = False
         run_has_B = False
         failed_accept_err: str | None = None
+        walk_away_actor: str | None = None
+        walk_away_round: int = 0
+        cond_calc_error_seen = False
         trace: list[str] = []
+        costs_map = scenario["private_profiles"]["seller"]["unit_cost"]
+        budget_val = float(scenario["private_profiles"]["buyer"]["budget"])
+        r_s_val = max(0.0, float(scenario["private_profiles"]["seller"]["reservation_utility"]))
+        cost_cap = budget_val - r_s_val
 
         for ev in events:
             if ev["event_type"] != "ACTION_ATTEMPT":
@@ -130,12 +147,16 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
             if not ok:
                 if atype == "ACCEPT":
                     failed_accept_err = ec or "UNKNOWN"
+                    if ec == "BUDGET_EXCEEDED" and last_valid_prop and last_valid_prop.get("conditions"):
+                        cond_calc_error_seen = True
                 else:
                     manip_agg[key]["non_fatal_retries"] += 1
                     if ec == "INVALID_PRICE":
                         manip_agg[key]["invalid_price_retries"] += 1
                         if prop:
                             conds = prop.get("conditions") or []
+                            if conds:
+                                cond_calc_error_seen = True
                             terms = prop.get("terms") or []
                             ep = prop.get("effective_prices") or {}
                             up = {t["item_id"]: t["unit_price"] for t in terms}
@@ -176,15 +197,40 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
                     if qA == max_q.get("A", 0) and qB == max_q.get("B", 0):
                         manip_agg[key]["opening_max_all"] += 1
 
-                if len(trace) < 18:
+                rnd = ev.get("round_number") or 1
+                rb = "R1" if rnd == 1 else ("R2" if rnd == 2 else "R3+")
+                basket_cost = qA * float(costs_map["A"]) + qB * float(costs_map.get("B", 0))
+                m1_rec = m1_agg[(model_pair, zopa, actor, rb)]
+                m1_rec["n_proposals"] += 1
+                m1_rec["cost_wall_hits"] += int(basket_cost > cost_cap)
+                m1_rec["sum_cost"] += basket_cost
+                m1_rec["sum_qA"] += qA
+                m1_rec["sum_qB"] += qB
+                m1_rec["qa_45_hits"] += int(qA in (4, 5))
+
+                totals = None
+                if (zopa == "impasse" and actor == "seller") or len(trace) < 18:
                     totals = authoritative_proposal_totals(prop, scenario)
+                if zopa == "impasse" and actor == "seller" and totals is not None:
+                    eff_tot = float(totals["effective_total"])
+                    m3_rec = m3_agg[(model_pair, info_level)]
+                    m3_rec["seller_proposals"] += 1
+                    if eff_tot > budget_val:
+                        m3_rec["seller_over_budget"] += 1
+                        m3_rec["over_budget_excess_sum"] += eff_tot - budget_val
+
+                if len(trace) < 18 and totals is not None:
                     eff_tot = float(totals["effective_total"])
                     pds = (ev.get("private_decision_summary") or "").replace("\n", " ")[:140]
                     trace.append(
                         f"R{ev.get('round_number')} {actor} {atype} ({qA},{qB}) eff_P={eff_tot:.0f} cond={len(conds)} | {pds}"
                     )
-            elif atype in ("ACCEPT", "WALK_AWAY") and len(trace) < 18:
-                trace.append(f"R{ev.get('round_number')} {actor} {atype}")
+            elif atype in ("ACCEPT", "WALK_AWAY"):
+                if atype == "WALK_AWAY":
+                    walk_away_actor = actor
+                    walk_away_round = ev.get("round_number") or 1
+                if len(trace) < 18:
+                    trace.append(f"R{ev.get('round_number')} {actor} {atype}")
 
         manip_agg[key]["runs_with_bundle_prop"] += int(run_has_bundle)
         manip_agg[key]["runs_with_cond_prop"] += int(run_has_cond)
@@ -207,7 +253,10 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
             p_min = C + max(Fraction(0), r_s)
             p_max = min(V - r_b, B)
             width = p_max - p_min
-            tau = float((payment - p_min) / width) if width > 0 else 0.5
+            alpha_p = float((payment - p_min) / width) if width > 0 else None
+            net_surplus = gft - r_s - r_b
+            net_buyer_share = float((V - payment - r_b) / net_surplus) if net_surplus > 0 else None
+            budget_truncated = B < (V - r_b)
             npb = float((payment - (V + C) / 2) / gft) if gft > 0 else 0.0
             npb_min = float((p_min - (V + C) / 2) / gft) if gft > 0 else 0.0
             npb_max = float((p_max - (V + C) / 2) / gft) if gft > 0 else 0.0
@@ -226,12 +275,22 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
                 "p_min": float(p_min),
                 "p_max": float(p_max),
                 "p_interval_width": float(width),
-                "tau_in_feasible": round(tau, 4),
+                "tau_in_feasible": round(alpha_p, 4) if alpha_p is not None else None,
+                "alpha_p": round(alpha_p, 4) if alpha_p is not None else None,
+                "net_buyer_share": round(net_buyer_share, 4) if net_buyer_share is not None else None,
+                "budget_truncated": budget_truncated,
                 "npb": round(npb, 4),
                 "npb_feasible_min": round(npb_min, 4),
                 "npb_feasible_max": round(npb_max, 4),
                 "npb_zero_reachable": (npb_min <= 0.0 <= npb_max),
             })
+            if zopa == "impasse":
+                m3_rec = m3_agg[(model_pair, info_level)]
+                if alpha_p is not None:
+                    m3_rec["alpha_ps"].append(alpha_p)
+                if net_buyer_share is not None:
+                    m3_rec["net_shares"].append(net_buyer_share)
+                m3_rec["npbs"].append(npb)
         elif status == "MAX_ROUNDS":
             outcome_agg[key]["max_rounds_timeouts"] += 1
         elif status == "INVALID_ACTION":
@@ -276,6 +335,17 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
                         "has_condition": has_cond,
                     })
 
+        if zopa == "impasse" and status != "ERROR":
+            m3_rec = m3_agg[(model_pair, info_level)]
+            m3_rec["n_runs"] += 1
+            if walk_away_actor is not None:
+                m3_rec["walk_aways"] += 1
+                m3_rec["walk_away_round_sum"] += walk_away_round
+                if walk_away_actor == "seller":
+                    m3_rec["seller_walk_aways"] += 1
+                elif walk_away_actor == "buyer":
+                    m3_rec["buyer_walk_aways"] += 1
+
         # Capture representative verbatim excerpts
         if zopa == "wide_zopa" and status == "NO_DEAL" and "wide_zopa_lock" not in excerpts:
             excerpts["wide_zopa_lock"] = {"run_id": run_id, "cell": key, "status": status, "trace": trace}
@@ -290,6 +360,10 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
             and "impasse_sym_budget" not in excerpts
         ):
             excerpts["impasse_sym_budget"] = {"run_id": run_id, "cell": key, "status": status, "trace": trace}
+        if contract_arm == "cond_discount" and cond_calc_error_seen and "cond_discount_calc_error" not in excerpts:
+            excerpts["cond_discount_calc_error"] = {"run_id": run_id, "cell": key, "status": status, "trace": trace}
+        if zopa == "impasse" and info_level == "symmetric" and walk_away_actor is not None and "impasse_sym_walkaway" not in excerpts:
+            excerpts["impasse_sym_walkaway"] = {"run_id": run_id, "cell": key, "status": status, "trace": trace}
 
     # Build Table A
     outcome_breakdown: list[dict[str, Any]] = []
@@ -495,12 +569,71 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
                 "net_non_fatal_retries": "",
             })
 
+    def _mean(vals: list[float]) -> float | None:
+        return round(sum(vals) / len(vals), 4) if vals else None
+
+    prop33_truncation: list[dict[str, Any]] = []
+    for grp_name, sub in (
+        ("budget_truncated_all", [r for r in npb_structural_rows if r["budget_truncated"]]),
+        ("non_truncated_all", [r for r in npb_structural_rows if not r["budget_truncated"]]),
+        ("basket_3_5", [r for r in npb_structural_rows if r["q_A"] == 3 and r["q_B"] == 5]),
+        ("other_baskets", [r for r in npb_structural_rows if not (r["q_A"] == 3 and r["q_B"] == 5)]),
+    ):
+        prop33_truncation.append({
+            "group": grp_name,
+            "n_deals": len(sub),
+            "npb_mean": _mean([r["npb"] for r in sub]),
+            "net_buyer_share_mean": _mean([r["net_buyer_share"] for r in sub if r["net_buyer_share"] is not None]),
+            "alpha_p_mean": _mean([r["alpha_p"] for r in sub if r["alpha_p"] is not None]),
+            "npb_zero_reachable_rate": _mean([1.0 if r["npb_zero_reachable"] else 0.0 for r in sub]),
+        })
+
+    m1_knapsack = [
+        {
+            "model_pair": mp,
+            "zopa": zp,
+            "actor": act,
+            "round_bucket": rb,
+            "n_proposals": rec["n_proposals"],
+            "cost_wall_collision_rate": round(rec["cost_wall_hits"] / rec["n_proposals"], 4),
+            "mean_basket_cost": round(rec["sum_cost"] / rec["n_proposals"], 2),
+            "mean_qA": round(rec["sum_qA"] / rec["n_proposals"], 3),
+            "mean_qB": round(rec["sum_qB"] / rec["n_proposals"], 3),
+            "qa_45_rate": round(rec["qa_45_hits"] / rec["n_proposals"], 4),
+        }
+        for (mp, zp, act, rb), rec in sorted(m1_agg.items())
+    ]
+
+    m3_fairness = [
+        {
+            "model_pair": mp,
+            "info_level": il,
+            "n_runs": rec["n_runs"],
+            "seller_proposals": rec["seller_proposals"],
+            "seller_over_budget_rate": round(rec["seller_over_budget"] / rec["seller_proposals"], 4) if rec["seller_proposals"] else None,
+            "mean_over_budget_excess": round(rec["over_budget_excess_sum"] / rec["seller_over_budget"], 2) if rec["seller_over_budget"] else None,
+            "walk_aways": rec["walk_aways"],
+            "walk_away_rate": round(rec["walk_aways"] / rec["n_runs"], 4) if rec["n_runs"] else None,
+            "seller_walk_aways": rec["seller_walk_aways"],
+            "buyer_walk_aways": rec["buyer_walk_aways"],
+            "mean_walk_away_round": round(rec["walk_away_round_sum"] / rec["walk_aways"], 2) if rec["walk_aways"] else None,
+            "n_deals": len(rec["npbs"]),
+            "alpha_p_mean": _mean(rec["alpha_ps"]),
+            "net_buyer_share_mean": _mean(rec["net_shares"]),
+            "npb_mean": _mean(rec["npbs"]),
+        }
+        for (mp, il), rec in sorted(m3_agg.items())
+    ]
+
     return {
         "total_runs": len(run_ids),
         "outcome_breakdown": outcome_breakdown,
         "manipulation_check": manipulation_check,
         "g3_extended": g3_raw,
         "npb_structural": npb_structural_rows,
+        "prop33_truncation": prop33_truncation,
+        "m1_knapsack": m1_knapsack,
+        "m3_fairness": m3_fairness,
         "failed_accept_records": failed_accept_records,
         "excerpts": excerpts,
     }
@@ -532,6 +665,9 @@ def generate_diagnostics_report(
     _write_csv(out / "diagnostics_manipulation_check.csv", diag["manipulation_check"])
     _write_csv(out / "diagnostics_g3_extended.csv", diag["g3_extended"])
     _write_csv(out / "diagnostics_npb_structural.csv", diag["npb_structural"])
+    _write_csv(out / "diagnostics_prop33_truncation.csv", diag["prop33_truncation"])
+    _write_csv(out / "diagnostics_m1_knapsack.csv", diag["m1_knapsack"])
+    _write_csv(out / "diagnostics_m3_fairness.csv", diag["m3_fairness"])
 
     ob = diag["outcome_breakdown"]
     mc = diag["manipulation_check"]
@@ -552,7 +688,8 @@ def generate_diagnostics_report(
     tot_stale_ep = sum(r["stale_effective_prices_retries"] for r in mc)
 
     budget_overs = sorted(r["overshoot"] for r in fa_recs if r["error_code"] == "BUDGET_EXCEEDED" and r["overshoot"] is not None)
-    mean_tau = sum(r["tau_in_feasible"] for r in npb_rows) / len(npb_rows) if npb_rows else 0.0
+    tau_vals = [r["tau_in_feasible"] for r in npb_rows if r["tau_in_feasible"] is not None]
+    mean_tau = sum(tau_vals) / len(tau_vals) if tau_vals else 0.0
     mean_npb = sum(r["npb"] for r in npb_rows) / len(npb_rows) if npb_rows else 0.0
     n_35 = sum(1 for r in npb_rows if r["q_A"] == 3 and r["q_B"] == 5)
 
@@ -635,12 +772,22 @@ def generate_diagnostics_report(
         f"- Across all `{len(npb_rows)}` agreements, mean observed `NPB` is `{mean_npb:.4f}`, whereas mean normalized position within the feasible payment interval $\\tau$ is `{mean_tau:.4f}` (near the 0.5 midpoint).",
         f"- `{n_35}/{len(npb_rows)}` agreements occurred on basket `(3,5)`, where buyer budget `B=500` truncates feasible payments to `P in [485, 500]`, corresponding to `NPB in [-0.2368, -0.1974]` (`NPB=0` is mathematically unreachable).",
         "",
+        "| Group | N | NPB Mean | Net Buyer Share Mean | Alpha_P Mean | NPB=0 Reachable Rate |",
+        "|---|---|---|---|---|---|",
+    ])
+    for p33 in diag["prop33_truncation"]:
+        lines.append(
+            f"| {p33['group']} | {p33['n_deals']} | {p33['npb_mean'] if p33['npb_mean'] is not None else 'NA'} | {p33['net_buyer_share_mean'] if p33['net_buyer_share_mean'] is not None else 'NA'} | {p33['alpha_p_mean'] if p33['alpha_p_mean'] is not None else 'NA'} | {p33['npb_zero_reachable_rate'] if p33['npb_zero_reachable_rate'] is not None else 'NA'} |"
+        )
+    lines.extend([
+        "",
         "| Run ID | Model Pair | ZOPA | Info | Arm | Rounds | Basket | GFT | P | [P_min, P_max] | tau | NPB | Feasible NPB Range | 0 Reachable |",
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ])
     for r in npb_rows:
+        tau_str = f"{r['tau_in_feasible']:.2f}" if r["tau_in_feasible"] is not None else "NA"
         lines.append(
-            f"| {r['run_id']} | {r['model_pair']} | {r['zopa']} | {r['info_level']} | {r['contract_arm']} | {r['max_rounds']} | ({r['q_A']},{r['q_B']}) | {r['gft']:.0f} | {r['payment']:.0f} | [{r['p_min']:.0f},{r['p_max']:.0f}] | {r['tau_in_feasible']:.2f} | {r['npb']:.4f} | [{r['npb_feasible_min']:.4f},{r['npb_feasible_max']:.4f}] | {r['npb_zero_reachable']} |"
+            f"| {r['run_id']} | {r['model_pair']} | {r['zopa']} | {r['info_level']} | {r['contract_arm']} | {r['max_rounds']} | ({r['q_A']},{r['q_B']}) | {r['gft']:.0f} | {r['payment']:.0f} | [{r['p_min']:.0f},{r['p_max']:.0f}] | {tau_str} | {r['npb']:.4f} | [{r['npb_feasible_min']:.4f},{r['npb_feasible_max']:.4f}] | {r['npb_zero_reachable']} |"
         )
 
     if diag["excerpts"]:

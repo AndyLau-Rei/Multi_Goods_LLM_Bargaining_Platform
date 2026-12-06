@@ -1,0 +1,6 @@
+stage,total_runs,valid_runs,engineering_error_runs,r0_infeasible_runs,r0_agreements,feasible_runs,feasible_agreements,feasible_deal_rate,replay_verified_runs,replay_total_valid_runs,max_npb_mirror_error,all_identities_ok
+stage0_baselines,108,108,0,12,0,96,84,0.875,108,108,0.0,True
+stage1_pilot,80,80,0,0,0,80,15,0.1875,80,80,0.0,True
+stage2a_selfplay,4351,4320,31,480,0,3840,1403,0.3653645833333333,4320,4320,0.0,True
+stage2b_crossplay,1447,1440,7,0,0,1440,349,0.2423611111111111,1440,1440,0.0,True
+TOTAL,5986,5948,38,492,0,5456,1851,0.33925953079178883,5948,5948,0.0,True

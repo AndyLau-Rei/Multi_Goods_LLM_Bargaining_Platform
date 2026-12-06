@@ -136,3 +136,24 @@ def test_verify_deal_identities():
     assert bad_ir["ir_basic"] is True
     assert bad_ir["ir_hard"] is False
     assert bad_ir["ok"] is False
+
+    # Prop 3.3: non-truncated (2,5) @ P=450 -> alpha_p == 1 - net_buyer_share
+    non_trunc = verify_deal_identities(s, {"A": 2, "B": 5}, 450)
+    assert non_trunc["budget_truncated"] is False
+    assert non_trunc["alpha_p"] == Fraction(1, 2)
+    assert non_trunc["net_buyer_share"] == Fraction(1, 2)
+    assert non_trunc["alpha_net_identity_ok"] is True
+
+    # Prop 3.3: budget-truncated (3,5) @ P=500 -> alpha_p=1, npb < 0
+    trunc = verify_deal_identities(s, {"A": 3, "B": 5}, 500)
+    assert trunc["budget_truncated"] is True
+    assert trunc["alpha_p"] == Fraction(1)
+    assert trunc["npb"] < 0
+    assert trunc["ok"] is True
+
+    # Degenerate interval (p_min == p_max): alpha_p must be None
+    s_deg = load_all_scenarios()["wide_zopa_multi"]
+    s_deg["private_profiles"]["buyer"]["budget"] = 450
+    deg = verify_deal_identities(s_deg, {"A": 5, "B": 0}, 450)
+    assert deg["alpha_p"] is None
+    assert deg["tau_in_feasible"] is None

@@ -48,6 +48,11 @@ def test_generate_diagnostics_report_on_stage0_baselines(tmp_path: Path):
     assert (tmp_path / "diagnostics_manipulation_check.csv").is_file()
     assert (tmp_path / "diagnostics_g3_extended.csv").is_file()
     assert (tmp_path / "diagnostics_npb_structural.csv").is_file()
+    assert (tmp_path / "diagnostics_prop33_truncation.csv").is_file()
+    assert (tmp_path / "diagnostics_m1_knapsack.csv").is_file()
+    assert (tmp_path / "diagnostics_m3_fairness.csv").is_file()
     md = (tmp_path / "diagnostics_report.md").read_text(encoding="utf-8")
     assert "Micro-Behavioral & Failure Diagnostics Report" in md
     assert len(diag["npb_structural"]) > 0
+    assert len(diag["m1_knapsack"]) > 0
+    assert len(diag["m3_fairness"]) > 0

@@ -27,4 +27,4 @@
 - `efficiency_decomposition.csv`: G2 two-term efficiency decomposition (structural loss vs. within-feature loss)
 - `g3_paired_comparison.csv`: G3 paired contract-arm comparison (Fisher exact / MWU + Holm-Bonferroni correction)
 - `audit_summary.csv`: Summary metrics for the five audit guardrails
-- `figures/`: No PNG figures rendered (matplotlib unavailable or disabled)
+- `figures/`: 108 PNG figures rendered (split by model and ZOPA when groups > 18)

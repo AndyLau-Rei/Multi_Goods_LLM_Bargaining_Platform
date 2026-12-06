@@ -414,7 +414,7 @@ def generate_stage2_hypothesis_report(
     records = load_experiment_records(db_path)
     replay_audit = verify_db_replays(db_path)
     diag = run_diagnostics(db_path)
-    tau_by_run = {row["run_id"]: row["tau_in_feasible"] for row in diag["npb_structural"]}
+    tau_by_run = {row["run_id"]: row["tau_in_feasible"] for row in diag["npb_structural"] if row["tau_in_feasible"] is not None}
 
     error_runs = [r for r in records if r["is_error"]]
     valid_runs = [r for r in records if not r["is_error"]]

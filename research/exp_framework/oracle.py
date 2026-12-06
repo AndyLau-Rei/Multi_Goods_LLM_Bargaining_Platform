@@ -198,11 +198,22 @@ def verify_deal_identities(
         reported_mirror_ok = abs(float(reported_npb) - (0.5 - float(reported_buyer_share))) < tol
 
     ir_basic = cost <= payment <= value
-    ir_hard = (
-        u_s >= _frac(seller["reservation_utility"])
-        and u_b >= _frac(buyer["reservation_utility"])
-        and payment <= _frac(buyer["budget"])
-    )
+    r_s = _frac(seller["reservation_utility"])
+    r_b = _frac(buyer["reservation_utility"])
+    budget = _frac(buyer["budget"])
+    ir_hard = u_s >= r_s and u_b >= r_b and payment <= budget
+
+    p_min = cost + max(Fraction(0), r_s)
+    p_max = min(value - r_b, budget)
+    width = p_max - p_min
+    alpha_p = (payment - p_min) / width if width > 0 else None
+    net_surplus = gft - r_s - r_b
+    net_buyer_share = (u_b - r_b) / net_surplus if net_surplus > 0 else None
+    budget_truncated = budget < (value - r_b)
+    alpha_net_identity_ok = True
+    if (not budget_truncated) and r_s >= 0 and net_surplus > 0 and alpha_p is not None and net_buyer_share is not None:
+        alpha_net_identity_ok = abs(float(alpha_p) - (1.0 - float(net_buyer_share))) < tol
+
     gft_identity_ok = gft == (u_s + u_b)
     if reported_gft is not None:
         gft_identity_ok = gft_identity_ok and abs(float(gft) - float(reported_gft)) < tol
@@ -213,6 +224,7 @@ def verify_deal_identities(
         and ir_basic
         and ir_hard
         and gft_identity_ok
+        and alpha_net_identity_ok
     )
     return {
         "value": value,
@@ -223,6 +235,11 @@ def verify_deal_identities(
         "buyer_utility": u_b,
         "npb": npb,
         "buyer_share": buyer_share,
+        "net_buyer_share": net_buyer_share,
+        "alpha_p": alpha_p,
+        "tau_in_feasible": alpha_p,
+        "budget_truncated": budget_truncated,
+        "alpha_net_identity_ok": alpha_net_identity_ok,
         "npb_mirror_error": npb_mirror_error,
         "ir_basic": ir_basic,
         "ir_hard": ir_hard,

@@ -238,6 +238,9 @@ def load_experiment_records(db_path: str | Path) -> list[dict[str, Any]]:
             "is_trap_bundle": False,
             "npb": None,
             "buyer_share": None,
+            "net_buyer_share": None,
+            "alpha_p": None,
+            "budget_truncated": None,
             "npb_mirror_error": None,
             "identity_ok": None,
         }
@@ -263,6 +266,9 @@ def load_experiment_records(db_path: str | Path) -> list[dict[str, Any]]:
                 "is_trap_bundle": zopa == "trap" and basket.get("B", 0) > 0,
                 "npb": float(ident["npb"]) if ident["npb"] is not None else None,
                 "buyer_share": float(ident["buyer_share"]) if ident["buyer_share"] is not None else None,
+                "net_buyer_share": float(ident["net_buyer_share"]) if ident["net_buyer_share"] is not None else None,
+                "alpha_p": float(ident["alpha_p"]) if ident["alpha_p"] is not None else None,
+                "budget_truncated": bool(ident["budget_truncated"]),
                 "npb_mirror_error": float(ident["npb_mirror_error"]),
                 "identity_ok": bool(ident["ok"]),
             })

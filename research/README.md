@@ -17,7 +17,9 @@ research/
 │   ├── batch_runner.py      # Checkpoint/resume batch runner with generation_params isolation and full replay_run verification
 │   ├── analysis.py          # Statistical tests (Wilson/Bootstrap CI, Fisher/MWU/KW/Holm) and report generator
 │   ├── diagnostics.py       # Micro-behavioral and failed-ACCEPT diagnostics with authoritative price recomputation
-│   └── stage2_hypothesis_report.py # Stage 2 hypothesis tests and report generation
+│   ├── stage2_hypothesis_report.py # Stage 2A hypothesis tests and report generation
+│   ├── stage2_crossplay_report.py  # Stage 2B H-CrossProvider 4x4 Type II ANOVA and cross-play reporting
+│   └── stage2_final_report.py      # Milestone 4 final synthesis (consolidated tables, figures, manuscript draft)
 ├── scenarios/               # Six base scenario JSON files ({wide_zopa, impasse, trap} x {multi, single})
 ├── prompts/                 # Symmetric English prompt templates (matched word count and structure)
 ├── configs/                 # Experiment matrix configs (stage0_baselines.json, stage1_pilot.json, stage2_*.json, stage2_freeze_manifest.json)
@@ -85,8 +87,24 @@ python -m research.exp_framework.batch_runner --config research/configs/stage2_f
 - Feasible-subset deal rates (`N = 960` per model): `Qwen3.8-flash` `0.568` (mean GFT `319.7`), `claude-haiku-5-5` `0.440` (`306.2`), `deepseek-flash` `0.369` (`317.9`), `gpt-5.4-nano` `0.085` (`313.7`).
 - Full English reports and CSV tables: `research/reports/stage2_selfplay_full/` (`report.md`, `diagnostics_report.md`, `stage2_selfplay_hypothesis_report.md`).
 
-## Milestone 4 next step (Stage 2B cross-provider play)
+## Stage 2B cross-provider play completion summary (Milestone 4)
+
+- Full matrix coverage: `1,440 / 1,440` slots across `72` cells (`12` directed pairs × `6` core cells × `20` reps) have valid runs in `research/runs/stage2_crossplay_v2.db` (`1,447` total rows including `7` isolated `ERROR` rows).
+- Audit seals: `1,440 / 1,440` valid runs passed `replay_run` (0 divergences), `max |NPB - (0.5 - buyer_share)| = 0.00e+00`, `0` `net_bundle` condition interceptions, and `0` non-zero `reasoning_tokens` across all `17,607` `ACTION_ATTEMPT` events.
+- `H-CrossProvider` highlights (`1,920` aligned `4×4` runs = `1,440` cross-play + `480` matched self-play; `446` agreements):
+  - Two-way Type II ANOVA (`Seller × Buyer`) shows `buyer_model` dominates `deal_indicator` (`F(3, 1904) = 72.407`, `p = 2.41e-44`, `partial_eta_sq = 0.1024`) and `buyer_share` / `NPB` (`F(3, 430) = 9.925`, `p = 2.44e-06`), while both `seller_model` (`F(3, 430) = 11.828`, `p = 1.86e-07`) and `buyer_model` (`F(3, 430) = 16.086`, `p = 6.29e-10`) significantly shift feasible-interval position `tau`.
+  - Role asymmetry: `gpt-5.4-nano` has a `0.050` cross-play deal rate as Buyer (`18 / 360`, `224` fatal `ACCEPT`s, `195` `BUDGET_EXCEEDED`) vs. `0.156` as Seller (`56 / 360`); `claude-haiku-5-5` reaches `0.419` as Buyer (`151 / 360`) vs. `0.228` as Seller (`82 / 360`).
+- Reports and CSVs: `research/reports/stage2_crossplay/` (`report.md`, `diagnostics_report.md`, `stage2_crossplay_hypothesis_report.md`), generated via:
 
 ```powershell
-python -m research.exp_framework.batch_runner --config research/configs/stage2_crossplay.json --max-workers 4 --rate-limit-delay 0.2 --max-consecutive-errors 15
+python -m research.exp_framework.stage2_crossplay_report --crossplay-db research/runs/stage2_crossplay_v2.db --selfplay-db research/runs/stage2_main_v2.db --out research/reports/stage2_crossplay
+```
+
+## Milestone 4 final synthesis summary
+
+- Study-wide audit seal (`Stage 0 + Stage 1 + Stage 2A + Stage 2B`): `5,986` total runs (`5,948` valid runs, `38` isolated `ERROR` runs), `5,948 / 5,948` `replay_run` passes (`0` divergences), `0 / 492` `R0` infeasible agreements, and `max |NPB - (0.5 - buyer_share)| = 0.00e+00`.
+- Consolidated deliverables in `research/reports/stage2_final/`: `final_synthesis_report.md`, `manuscript_results_draft.md`, `master_audit_summary.csv`, `hypothesis_verdict_matrix.csv`, `table1_stage0_vs_stage2a_leaderboard.csv` through `table5b_crossplay_role_attribution.csv` (and optional 300-DPI `figures/` when `matplotlib` is installed), generated via:
+
+```powershell
+python -m research.exp_framework.stage2_final_report --out research/reports/stage2_final
 ```

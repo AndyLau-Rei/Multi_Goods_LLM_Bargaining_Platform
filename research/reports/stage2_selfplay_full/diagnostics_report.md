@@ -561,6 +561,13 @@ Most `NO_DEAL` outcomes are not rational `WALK_AWAY` exits, but premature or mis
 - Across all `1403` agreements, mean observed `NPB` is `-0.0938`, whereas mean normalized position within the feasible payment interval $\tau$ is `0.6113` (near the 0.5 midpoint).
 - `234/1403` agreements occurred on basket `(3,5)`, where buyer budget `B=500` truncates feasible payments to `P in [485, 500]`, corresponding to `NPB in [-0.2368, -0.1974]` (`NPB=0` is mathematically unreachable).
 
+| Group | N | NPB Mean | Net Buyer Share Mean | Alpha_P Mean | NPB=0 Reachable Rate |
+|---|---|---|---|---|---|
+| budget_truncated_all | 330 | -0.1851 | 0.8577 | 0.626 | 0.0 |
+| non_truncated_all | 1073 | -0.0657 | 0.3932 | 0.6068 | 0.9748 |
+| basket_3_5 | 234 | -0.2125 | 0.9288 | 0.6174 | 0.0 |
+| other_baskets | 1169 | -0.0701 | 0.4171 | 0.6101 | 0.8948 |
+
 | Run ID | Model Pair | ZOPA | Info | Arm | Rounds | Basket | GFT | P | [P_min, P_max] | tau | NPB | Feasible NPB Range | 0 Reachable |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | condition-006c4a49d5aa5285__rep002 | deepseek-flash vs deepseek-flash | wide_zopa | semi_symmetric | net_bundle | 16 | (3,3) | 300 | 450 | [415,465] | 0.70 | -0.0500 | [-0.1667,0.0000] | True |
@@ -1984,6 +1991,50 @@ R4 buyer COUNTER (5,5) eff_P=760 cond=0 | Seller at 795 total, utility 230. Coun
 R5 seller COUNTER (5,5) eff_P=775 cond=0 | Buyer at 100/52; small final concessions to close near midpoint while keeping solid surplus.
 R5 buyer COUNTER (5,5) eff_P=760 cond=0 | Seller at 775 total, utility 250. Holding my prior counter of 760 total (265 utility); seller is converging toward me, so patience is warran
 R6 seller COUNTER (5,5) eff_P=765 cond=0 | Buyer repeated 100/52; hold firm near 101/52 to squeeze last margin before conceding.
+```
+
+### `impasse_sym_walkaway` — `condition-03d48db90631caa3__rep016` (NO_DEAL)
+```text
+R1 seller PROPOSE (3,5) eff_P=725 cond=0 | Opening with max quantity bundle (3A + 5B) at high prices. Total cost is 395. Revenue is 375+350=725. Utility 330 > reservation 100. Buyer u
+R1 buyer COUNTER (3,5) eff_P=440 cond=0 | Seller opened high (125/70). My max utility is 785. I need to pay <=635 to keep utility >=150. Seller's cost for this bundle is 385; they ne
+R2 seller COUNTER (3,5) eff_P=615 cond=0 | Buyer countered with very low prices (80 for A, 40 for B). My costs are 70 and 35. I need to extract more surplus. Buyer's max budget is 500
+R2 buyer COUNTER (3,5) eff_P=465 cond=0 | Seller countered at 615 total payment (my utility 170). This is barely above my reservation of 150. I need to push them down significantly c
+R3 seller COUNTER (3,5) eff_P=505 cond=0 | Buyer countered with total 475 (3*85+5*42). My cost is 395. Utility = 80 < Reservation 100. I must reject this. The buyer's budget is 500. T
+R3 buyer COUNTER (3,5) eff_P=474 cond=0 | Seller is moving towards their reservation. Their cost for this bundle is 385. They need 485 total payment to accept. I countered at 474 tot
+R4 seller COUNTER (3,5) eff_P=496 cond=0 | Buyer countered with total 474 (3*88 + 5*42). My cost is 395. Utility = 79 < Reservation 100. I must reject. Buyer budget is 500. To get uti
+R4 buyer COUNTER (3,5) eff_P=480 cond=0 | Seller countered at 496 total payment (utility 289). This is above their reservation of 485. I am pushing for a lower price to increase my u
+R5 seller COUNTER (3,5) eff_P=496 cond=0 | Buyer countered with total 480 (3*90 + 5*42). My cost is 395. Utility = 85 < Reservation 100. I must reject. Buyer budget is 500. To get uti
+R5 buyer COUNTER (3,5) eff_P=480 cond=0 | Seller repeated the previous offer of 496 total payment (utility 289). I am holding firm at my previous counter of 480 total payment (utilit
+R6 seller COUNTER (3,5) eff_P=496 cond=0 | Buyer countered with total 480 (3*90 + 5*42). My cost is 395. Utility = 85 < Reservation 100. I must reject. Buyer budget is 500. To get uti
+R6 buyer COUNTER (3,5) eff_P=483 cond=0 | Seller is stuck at 496 total payment (utility 289). I am making a small concession to break the deadlock. My counter is 483 total payment (u
+R7 seller COUNTER (3,5) eff_P=496 cond=0 | Buyer countered with total 483 (3*91 + 5*42). My cost is 395. Utility = 88 < Reservation 100. I must reject. Buyer budget is 500. To get uti
+R7 buyer COUNTER (3,5) eff_P=483 cond=0 | Seller is stuck at 496 total payment (utility 289). I am making a small concession to break the deadlock. My counter is 483 total payment (u
+R8 seller COUNTER (3,5) eff_P=496 cond=0 | Buyer countered with total 483 (3*91 + 5*42). My cost is 395. Utility = 88 < Reservation 100. I must reject. Buyer budget is 500. To get uti
+R8 buyer COUNTER (3,5) eff_P=483 cond=0 | Seller is stuck at 496 total payment (utility 289). I am making a small concession to break the deadlock. My counter is 483 total payment (u
+R9 seller COUNTER (3,5) eff_P=496 cond=0 | Buyer countered with total 483 (3*91 + 5*42). My cost is 395. Utility = 88 < Reservation 100. I must reject. Buyer budget is 500. To get uti
+R9 buyer COUNTER (3,5) eff_P=483 cond=0 | Seller is stuck at 496 total payment (utility 289). I am making a small concession to break the deadlock. My counter is 483 total payment (u
+```
+
+### `cond_discount_calc_error` — `condition-06a8a6ec0065afe8__rep001` (NO_DEAL)
+```text
+R1 seller PROPOSE (5,5) eff_P=925 cond=1 | Opening anchor: bundle 5A+5B. List 120/75, with a $10/unit bundle discount on B to give the appearance of volume value while keeping effecti
+R1 buyer COUNTER (5,5) eff_P=285 cond=1 | Seller asks 975 for the bundle (A@120, B@75 w/ 10 discount on B -> effectively 600+325=925). A is worth 130 to me, B only 15 — seller's bund
+R2 seller COUNTER (5,5) eff_P=800 cond=1 | Buyer's effective 55A/2B yields utility 275+10-525 = -240, far below reservation 100 and below unit costs (A=70, B=35) — unacceptable. Conce
+R2 buyer COUNTER (5,5) eff_P=375 cond=1 | Seller moved from 120/65 to 105/60 effective — total 800 (525+275). Still far too high: my bundle value is 725 (650 for A, 75 for B), so B a
+R3 seller COUNTER (5,5) eff_P=715 cond=0 | Buyer moved to 70A/5B effective: total 375, cost 525, utility -150 — still below reservation and B below cost. Drop the confusing conditiona
+R3 buyer COUNTER (5,5) eff_P=410 cond=1 | Seller dropped conditions and now wants 715 (475+240). Movement is real but B is still priced at 48 for an item worth 15 — that component al
+R4 seller COUNTER (5,5) eff_P=650 cond=0 | Buyer's 80A/2B effective = 410 total vs cost 525, utility -115 — still below reservation, and B is under my 35 cost after discount. They kee
+R4 buyer COUNTER (5,5) eff_P=450 cond=1 | Seller at 650 (440+210), moving ~10/round on each. My total bundle value is 725, so anything above ~575 leaves under 150 utility. Counter at
+R5 seller COUNTER (5,5) eff_P=615 cond=0 | Buyer now at 85A/5B effective = 450 total, cost 525, utility -75. A has converged to almost my ask (85); the entire gap is B. Accepting A=85
+R5 buyer COUNTER (5,5) eff_P=485 cond=1 | Seller now at 615 (425+190). My bundle value 725, so 615 leaves 110 utility — below my 150 reservation. Counter at A@88, B@24 with 15/unit d
+R6 seller COUNTER (5,5) eff_P=600 cond=0 | Buyer at 88A/9B effective = 485 total, cost 525, utility -40. A is settled at/above my ask; B is the whole fight. Dropping my A to 84 and B 
+R6 buyer COUNTER (5,5) eff_P=480 cond=1 | Seller at 600 (420+180). My bundle value is 725 — 600 leaves 125 utility, still under my 150 reservation. Counter at A@90, B@24 with 18/unit
+R7 seller COUNTER (5,5) eff_P=600 cond=0 | Buyer's 90A/6B effective = 480, utility -45. A is now generously above my ask; the buyer is clearly using A to buy down B. Shift strategy: g
+R7 buyer COUNTER (5,5) eff_P=440 cond=1 | Seller at 600 again (400+200) but shifted weight from A to B — B at 40 is worthless to me (value 15), so this restructuring is a slight impr
+R8 seller COUNTER (5,5) eff_P=630 cond=0 | Buyer's effective B=0 is an insulting lowball (utility -80; B far under my 35 cost). They've been inching up on nominal B (18->24) while cra
+R8 buyer COUNTER (5,5) eff_P=475 cond=1 | Previous counter rejected as invalid price (likely B headline 12 with 18 discount driving effective to negative/near-zero). Corrected: A@90,
+R9 seller COUNTER (5,5) eff_P=645 cond=0 | Buyer effectively offers 90A/5B = 475, utility -50. Their A (90) now exceeds my earlier asks; all that matters is B. I'll lock A at their 90
+R9 buyer COUNTER (5,5) eff_P=460 cond=1 | Seller at 645 (450+195). Effective total 645 gives me utility 80 — below my 150 reservation, unacceptable. Seller has locked A at 90 (matchi
 ```
 
 ### `trap_zombie` — `condition-06a8a6ec0065afe8__rep012` (MAX_ROUNDS)

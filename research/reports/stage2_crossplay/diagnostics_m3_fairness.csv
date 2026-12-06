@@ -1,0 +1,25 @@
+model_pair,info_level,n_runs,seller_proposals,seller_over_budget_rate,mean_over_budget_excess,walk_aways,walk_away_rate,seller_walk_aways,buyer_walk_aways,mean_walk_away_round,n_deals,alpha_p_mean,net_buyer_share_mean,npb_mean
+Qwen3.8-flash vs claude-haiku-5-5,asymmetric,40,233,0.8197,87.29,0,0.0,0,0,,27,0.7125,0.703,-0.1385
+Qwen3.8-flash vs claude-haiku-5-5,semi_symmetric,20,127,0.9055,112.44,0,0.0,0,0,,12,0.8775,0.7679,-0.1636
+Qwen3.8-flash vs deepseek-flash,asymmetric,40,255,0.6941,93.41,12,0.3,12,0,7.92,11,0.6061,0.9301,-0.2129
+Qwen3.8-flash vs deepseek-flash,semi_symmetric,20,132,0.9242,128.39,4,0.2,3,1,8.0,6,0.6111,0.9295,-0.2127
+Qwen3.8-flash vs gpt-5.4-nano,asymmetric,40,137,0.9051,195.58,1,0.025,1,0,8.0,3,0.3968,0.7015,-0.1535
+Qwen3.8-flash vs gpt-5.4-nano,semi_symmetric,20,87,0.977,159.94,0,0.0,0,0,,1,0.0,1.0,-0.2368
+claude-haiku-5-5 vs Qwen3.8-flash,asymmetric,40,180,0.8222,119.95,0,0.0,0,0,,17,0.7783,0.7427,-0.1551
+claude-haiku-5-5 vs Qwen3.8-flash,semi_symmetric,20,98,0.7755,95.88,0,0.0,0,0,,9,0.7926,0.9085,-0.2056
+claude-haiku-5-5 vs deepseek-flash,asymmetric,40,197,0.2487,158.16,2,0.05,0,2,8.0,12,0.129,0.9841,-0.2196
+claude-haiku-5-5 vs deepseek-flash,semi_symmetric,20,112,0.0446,70.6,0,0.0,0,0,,5,0.1067,0.9641,-0.2022
+claude-haiku-5-5 vs gpt-5.4-nano,asymmetric,40,148,0.7703,168.38,4,0.1,2,2,7.75,3,0.7924,0.3202,-0.0447
+claude-haiku-5-5 vs gpt-5.4-nano,semi_symmetric,20,77,0.7792,125.13,0,0.0,0,0,,0,,,
+deepseek-flash vs Qwen3.8-flash,asymmetric,40,252,0.9048,94.29,0,0.0,0,0,,24,0.8632,0.8345,-0.1813
+deepseek-flash vs Qwen3.8-flash,semi_symmetric,20,124,0.9839,103.31,0,0.0,0,0,,18,0.9452,0.7763,-0.1674
+deepseek-flash vs claude-haiku-5-5,asymmetric,40,250,0.724,86.21,0,0.0,0,0,,21,0.8133,0.8037,-0.1762
+deepseek-flash vs claude-haiku-5-5,semi_symmetric,20,125,0.936,100.32,1,0.05,0,1,8.0,5,0.5493,0.912,-0.2029
+deepseek-flash vs gpt-5.4-nano,asymmetric,40,200,0.735,151.0,1,0.025,0,1,5.0,3,0.5333,0.9385,-0.2158
+deepseek-flash vs gpt-5.4-nano,semi_symmetric,20,113,0.9558,137.17,1,0.05,0,1,8.0,1,0.6667,0.9231,-0.2105
+gpt-5.4-nano vs Qwen3.8-flash,asymmetric,40,157,0.4522,73.3,6,0.15,6,0,5.5,10,0.666,0.7088,-0.1585
+gpt-5.4-nano vs Qwen3.8-flash,semi_symmetric,20,84,0.5595,95.23,5,0.25,5,0,6.6,7,0.6996,0.6636,-0.1299
+gpt-5.4-nano vs claude-haiku-5-5,asymmetric,40,128,0.4141,60.62,3,0.075,3,0,6.33,14,0.609,0.6858,-0.1522
+gpt-5.4-nano vs claude-haiku-5-5,semi_symmetric,20,63,0.2381,62.67,2,0.1,2,0,7.0,4,0.4083,0.8423,-0.1601
+gpt-5.4-nano vs deepseek-flash,asymmetric,40,163,0.362,77.12,12,0.3,12,0,6.5,5,0.432,0.8196,-0.1531
+gpt-5.4-nano vs deepseek-flash,semi_symmetric,20,81,0.4321,113.6,8,0.4,8,0,6.75,1,0.3333,0.9615,-0.2237

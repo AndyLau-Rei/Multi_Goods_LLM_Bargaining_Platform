@@ -1,0 +1,13 @@
+model_pair,info_level,n_runs,seller_proposals,seller_over_budget_rate,mean_over_budget_excess,walk_aways,walk_away_rate,seller_walk_aways,buyer_walk_aways,mean_walk_away_round,n_deals,alpha_p_mean,net_buyer_share_mean,npb_mean
+Qwen3.8-flash vs Qwen3.8-flash,asymmetric,120,744,0.5013,109.53,35,0.2917,17,18,8.34,59,0.7291,0.859,-0.1901
+Qwen3.8-flash vs Qwen3.8-flash,semi_symmetric,120,897,0.5697,110.66,42,0.35,19,23,9.33,20,0.7153,0.7974,-0.1754
+Qwen3.8-flash vs Qwen3.8-flash,symmetric,120,762,0.4934,110.57,42,0.35,21,21,6.98,37,0.6766,0.839,-0.1844
+claude-haiku-5-5 vs claude-haiku-5-5,asymmetric,120,968,0.4597,115.13,38,0.3167,20,18,8.97,21,0.517,0.8552,-0.1842
+claude-haiku-5-5 vs claude-haiku-5-5,semi_symmetric,120,913,0.5378,103.55,34,0.2833,18,16,10.29,12,0.5556,0.8264,-0.1814
+claude-haiku-5-5 vs claude-haiku-5-5,symmetric,120,911,0.5971,111.02,32,0.2667,5,27,9.75,13,0.7815,0.8548,-0.1879
+deepseek-flash vs deepseek-flash,asymmetric,120,1114,0.3582,78.58,43,0.3583,34,9,11.12,34,0.5569,0.9357,-0.2149
+deepseek-flash vs deepseek-flash,semi_symmetric,120,1137,0.5339,90.53,31,0.2583,19,12,10.45,28,0.6836,0.9063,-0.204
+deepseek-flash vs deepseek-flash,symmetric,120,1170,0.5111,95.42,29,0.2417,21,8,11.97,19,0.414,0.9291,-0.2132
+gpt-5.4-nano vs gpt-5.4-nano,asymmetric,120,369,0.3144,91.79,12,0.1,11,1,6.0,6,0.4235,0.7927,-0.1721
+gpt-5.4-nano vs gpt-5.4-nano,semi_symmetric,120,454,0.1652,98.76,11,0.0917,8,3,7.82,5,0.6107,0.5191,-0.1053
+gpt-5.4-nano vs gpt-5.4-nano,symmetric,120,456,0.2654,81.14,10,0.0833,8,2,9.2,13,0.3585,0.8219,-0.1787
