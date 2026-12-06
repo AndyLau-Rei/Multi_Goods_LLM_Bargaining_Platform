@@ -22,7 +22,13 @@ from .experiments import condition_id_for
 from .metrics import calculate_metrics
 from .prompt_builder import default_prompt_path, make_private_view, render_prompt
 from .public_events import public_events as build_public_events
-from .provider_factory import available_models, create_role_adapters, resolve_models
+from .provider_factory import (
+    available_models,
+    create_role_adapters,
+    normalize_generation_params,
+    resolve_models,
+    resolve_role_generation_params,
+)
 from .runner import run_llm_negotiation
 from .scenario import load_scenario
 from .storage import DEFAULT_DB_PATH, load_run_from_sqlite, replay_run, save_run_to_sqlite
@@ -55,6 +61,14 @@ _START_ERROR_MESSAGES = {
     "INVALID_SCENARIO": (
         "The scenario could not be loaded: the file is missing, outside the scenarios "
         "directory, or failed validation."
+    ),
+    "INVALID_GENERATION_PARAMS": (
+        "Invalid model parameters. Temperature must be between 0 and 2, max_tokens "
+        "must be an integer between 1 and 32768, and enable_thinking must be a boolean."
+    ),
+    "UNSUPPORTED_THINKING_MODE": (
+        "Thinking mode cannot be enabled for one or both selected models. Choose "
+        "models that support thinking or set Thinking to Off / Model default."
     ),
 }
 _MAX_ERROR_MESSAGE = 500
@@ -179,6 +193,51 @@ class RunRequest(BaseModel):
     buyer_model: str | None = None
     seller_prompt: str | None = None
     buyer_prompt: str | None = None
+    temperature: Any = None
+    max_tokens: Any = None
+    enable_thinking: Any = None
+
+
+_SAFE_GENERATION_PARAM_KEYS = ("temperature", "max_tokens", "enable_thinking")
+
+
+def _request_generation_params(request: RunRequest) -> dict[str, Any]:
+    return normalize_generation_params({
+        "temperature": request.temperature,
+        "max_tokens": request.max_tokens,
+        "enable_thinking": request.enable_thinking,
+    })
+
+
+def _public_generation_params(
+    model_config: dict[str, Any] | None,
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    if not isinstance(model_config, dict):
+        return {}, {}
+    raw_requested = model_config.get("generation_params")
+    requested = (
+        {
+            key: raw_requested[key]
+            for key in _SAFE_GENERATION_PARAM_KEYS
+            if key in raw_requested
+        }
+        if isinstance(raw_requested, dict)
+        else {}
+    )
+    by_role: dict[str, dict[str, Any]] = {}
+    roles = model_config.get("roles")
+    if isinstance(roles, dict):
+        for role in ("seller", "buyer"):
+            role_cfg = roles.get(role)
+            if isinstance(role_cfg, dict) and isinstance(role_cfg.get("generation_params"), dict):
+                filtered = {
+                    key: role_cfg["generation_params"][key]
+                    for key in _SAFE_GENERATION_PARAM_KEYS
+                    if key in role_cfg["generation_params"]
+                }
+                if filtered:
+                    by_role[role] = filtered
+    return requested, by_role
 
 
 def _db_path() -> Path:
@@ -212,9 +271,12 @@ def _condition_metrics(db_path: Path, condition_id: str | None) -> dict[str, Any
 
 
 def _web_condition_id(
-    request: "RunRequest", models: dict, prompt_paths: dict[str, Path]
+    request: "RunRequest",
+    models: dict,
+    prompt_paths: dict[str, Path],
+    generation_params: dict[str, Any] | None = None,
 ) -> str:
-    """Group web-started runs by scenario, models, and prompt contents."""
+    """Group web-started runs by scenario, models, prompt contents, and hyperparameters."""
     variation = {
         "scenario_id": request.scenario_id,
         "seller_model": models["seller"]["alias"],
@@ -227,6 +289,8 @@ def _web_condition_id(
             for role, path in prompt_paths.items()
         },
     }
+    if generation_params:
+        variation["generation_params"] = dict(generation_params)
     return condition_id_for(variation, namespace="web")
 
 
@@ -279,6 +343,7 @@ def _run_in_background(
                 save_run_to_sqlite(
                     run_id, scenario, {"status": "ERROR"}, (), db_path,
                     condition_id=condition_id,
+                    model_config=model_config,
                     error_message=error_message,
                 )
                 persisted = True
@@ -318,9 +383,19 @@ def start_run(request: RunRequest, background_tasks: BackgroundTasks) -> dict[st
             except (OSError, KeyError, ValueError, IndexError, AttributeError) as exc:
                 raise ValueError("INVALID_PROMPT") from exc
             prompt_paths[role] = prompt_path
+        generation_params = _request_generation_params(request)
         models, version = resolve_models(request.seller_model, request.buyer_model)
-        adapters, model_config = create_role_adapters(models, version)
-        condition_id = _web_condition_id(request, models, prompt_paths)
+        effective_by_role = {
+            role: resolve_role_generation_params(model, generation_params)
+            for role, model in models.items()
+        }
+        if generation_params:
+            adapters, model_config = create_role_adapters(
+                models, version, generation_params=generation_params
+            )
+        else:
+            adapters, model_config = create_role_adapters(models, version)
+        condition_id = _web_condition_id(request, models, prompt_paths, generation_params)
     except (OSError, KeyError, ValueError, RuntimeError) as exc:
         code = str(exc) if isinstance(exc, ValueError) and str(exc) in _START_ERROR_MESSAGES else None
         if code is None:
@@ -329,11 +404,17 @@ def start_run(request: RunRequest, background_tasks: BackgroundTasks) -> dict[st
                 "RUN_START_FAILED", f"Run could not be started: {_error_text(exc)}"
             ) from exc
         raise RunStartError(code, _START_ERROR_MESSAGES[code]) from exc
+    public_params, public_role_params = _public_generation_params(model_config)
+    if generation_params and not public_params:
+        public_params = dict(generation_params)
+        public_role_params = {role: dict(params) for role, params in effective_by_role.items()}
     run_id = f"run-{uuid.uuid4().hex}"
     with _active_runs_lock:
         _active_runs[run_id] = {
             "status": "IN_PROGRESS", "round_number": 1, "events": [],
             "private_summaries": [], "condition_id": condition_id,
+            "generation_params": public_params,
+            "role_generation_params": public_role_params,
         }
     background_tasks.add_task(
         _run_in_background,
@@ -354,12 +435,19 @@ def run_status(run_id: str) -> dict[str, Any]:
     with _active_runs_lock:
         active = _active_runs.get(run_id)
         snapshot = (
-            (active["status"], active["round_number"], active.get("error"), active.get("condition_id"))
+            (
+                active["status"],
+                active["round_number"],
+                active.get("error"),
+                active.get("condition_id"),
+                deepcopy(active.get("generation_params") or {}),
+                deepcopy(active.get("role_generation_params") or {}),
+            )
             if active is not None
             else None
         )
     if snapshot is not None:
-        status, round_number, error, condition_id = snapshot
+        status, round_number, error, condition_id, generation_params, role_generation_params = snapshot
         return {
             "run_id": run_id,
             "status": status,
@@ -367,6 +455,8 @@ def run_status(run_id: str) -> dict[str, Any]:
             "error": error,
             "outcome": {"status": status} if status != "IN_PROGRESS" else None,
             "condition_id": condition_id,
+            "generation_params": generation_params,
+            "role_generation_params": role_generation_params,
             "run_metrics": {},
             "condition_metrics": _condition_metrics(_db_path(), condition_id),
             "metrics": {},
@@ -379,6 +469,7 @@ def run_status(run_id: str) -> dict[str, Any]:
     public_outcome = {
         key: value for key, value in outcome.items() if key != "utility_metrics"
     }
+    generation_params, role_generation_params = _public_generation_params(run.get("model_config"))
     run_metrics = _aggregate_value(calculate_metrics(_db_path(), run_id=run_id))
     return {
         "run_id": run_id,
@@ -386,6 +477,8 @@ def run_status(run_id: str) -> dict[str, Any]:
         "error": run.get("error_message"),
         "outcome": public_outcome,
         "condition_id": run.get("condition_id"),
+        "generation_params": generation_params,
+        "role_generation_params": role_generation_params,
         "run_metrics": run_metrics,
         "condition_metrics": _condition_metrics(_db_path(), run.get("condition_id")),
         "metrics": run_metrics,

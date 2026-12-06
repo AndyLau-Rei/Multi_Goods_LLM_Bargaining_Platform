@@ -133,4 +133,42 @@ render([{
 }], 1, false);
 assert.strictEqual(transcript.children[0].children[1].children[1].textContent, "A: 1 piece at 25 per piece");
 
+const formatGenerationParams = vm.runInNewContext("formatGenerationParams", sandbox);
+const applyRecommendedParams = vm.runInNewContext("applyRecommendedParams", sandbox);
+const readGenerationParams = vm.runInNewContext("readGenerationParams", sandbox);
+const syncThinkingAvailability = vm.runInNewContext("syncThinkingAvailability", sandbox);
+const modelCapabilities = vm.runInNewContext("modelCapabilities", sandbox);
+
+assert.strictEqual(formatGenerationParams({}), "Model default");
+assert.strictEqual(
+  formatGenerationParams({ temperature: 0.7, max_tokens: 1024, enable_thinking: false }),
+  "temp=0.7 · max=1024 · thinking=off"
+);
+
+const thinkingSelect = document.getElementById("param-thinking");
+const optDefault = new Element("option"); optDefault.value = "";
+const optOff = new Element("option"); optOff.value = "false";
+const optOn = new Element("option"); optOn.value = "true";
+thinkingSelect.replaceChildren(optDefault, optOff, optOn);
+
+modelCapabilities.set("deepseek-chat", false);
+modelCapabilities.set("kimi-k2.6", true);
+document.getElementById("seller-model").value = "deepseek-chat";
+document.getElementById("buyer-model").value = "kimi-k2.6";
+thinkingSelect.value = "true";
+syncThinkingAvailability();
+assert.strictEqual(optOn.disabled, true);
+assert.strictEqual(thinkingSelect.value, "");
+
+document.getElementById("seller-model").value = "kimi-k2.6";
+syncThinkingAvailability();
+assert.strictEqual(optOn.disabled, false);
+
+applyRecommendedParams();
+assert.deepStrictEqual(JSON.parse(JSON.stringify(readGenerationParams())), {
+  temperature: 0.7,
+  max_tokens: 1024,
+  enable_thinking: false,
+});
+
 console.log("viewer rendering tests passed");

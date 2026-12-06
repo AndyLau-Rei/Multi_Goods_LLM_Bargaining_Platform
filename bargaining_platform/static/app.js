@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 let pollTimer;
 let lastEventCount = 0;
 let watchGeneration = 0;
+const modelCapabilities = new Map();
 
 async function loadScenarios() {
   const response = await fetch("/scenarios");
@@ -21,6 +22,10 @@ async function loadModels() {
   const response = await fetch("/models");
   if (!response.ok) throw new Error(await responseError(response));
   const data = await response.json();
+  modelCapabilities.clear();
+  data.models.forEach((model) => {
+    modelCapabilities.set(model.alias, Boolean(model.supports_thinking));
+  });
   ["seller-model", "buyer-model"].forEach((id) => {
     const select = $(id);
     select.replaceChildren();
@@ -33,6 +38,89 @@ async function loadModels() {
     const role = id === "seller-model" ? "seller" : "buyer";
     select.value = data.default_models[role];
   });
+  syncThinkingAvailability();
+}
+
+function syncThinkingAvailability() {
+  const seller = $("seller-model")?.value;
+  const buyer = $("buyer-model")?.value;
+  const bothSupport = Boolean(modelCapabilities.get(seller)) && Boolean(modelCapabilities.get(buyer));
+  const thinkingSelect = $("param-thinking");
+  if (thinkingSelect) {
+    const options = Array.from(thinkingSelect.options || thinkingSelect.children || []);
+    const onOption = options.find((opt) => opt.value === "true");
+    if (onOption) onOption.disabled = !bothSupport;
+    if (!bothSupport && thinkingSelect.value === "true") {
+      thinkingSelect.value = "";
+    }
+  }
+  const hint = $("param-thinking-hint");
+  if (hint) {
+    hint.textContent = !bothSupport && modelCapabilities.size > 0
+      ? "Thinking On requires both selected models to support thinking."
+      : "";
+  }
+}
+
+function applyRecommendedParams() {
+  const temp = $("param-temperature");
+  const maxTokens = $("param-max-tokens");
+  const thinking = $("param-thinking");
+  if (temp) temp.value = "0.7";
+  if (maxTokens) maxTokens.value = "1024";
+  if (thinking) thinking.value = "false";
+  syncThinkingAvailability();
+}
+
+function readGenerationParams() {
+  const params = {};
+  const tempRaw = String($("param-temperature")?.value ?? "").trim();
+  if (tempRaw !== "") {
+    const temp = Number(tempRaw);
+    if (!Number.isFinite(temp) || temp < 0 || temp > 2) {
+      throw new Error("Temperature must be a number between 0 and 2.");
+    }
+    params.temperature = temp;
+  }
+  const maxRaw = String($("param-max-tokens")?.value ?? "").trim();
+  if (maxRaw !== "") {
+    const maxTokens = Number(maxRaw);
+    if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 32768) {
+      throw new Error("Max tokens must be an integer between 1 and 32768.");
+    }
+    params.max_tokens = maxTokens;
+  }
+  const thinkingRaw = String($("param-thinking")?.value ?? "").trim();
+  if (thinkingRaw === "true") params.enable_thinking = true;
+  else if (thinkingRaw === "false") params.enable_thinking = false;
+  return params;
+}
+
+function formatGenerationParams(params) {
+  if (!params || typeof params !== "object" || Object.keys(params).length === 0) {
+    return "Model default";
+  }
+  const parts = [];
+  if (params.temperature !== undefined) parts.push(`temp=${params.temperature}`);
+  if (params.max_tokens !== undefined) parts.push(`max=${params.max_tokens}`);
+  if (params.enable_thinking !== undefined) parts.push(`thinking=${params.enable_thinking ? "on" : "off"}`);
+  return parts.length ? parts.join(" · ") : "Model default";
+}
+
+function formatRoleGenerationParamsTitle(roleParams) {
+  if (!roleParams || typeof roleParams !== "object") return "";
+  const lines = [];
+  for (const role of ["seller", "buyer"]) {
+    const rp = roleParams[role];
+    if (rp && typeof rp === "object" && Object.keys(rp).length > 0) {
+      const parts = [];
+      if (rp.temperature !== undefined) parts.push(`temp=${rp.temperature}`);
+      if (rp.max_tokens !== undefined) parts.push(`max=${rp.max_tokens}`);
+      if (rp.enable_thinking !== undefined) parts.push(`thinking=${rp.enable_thinking ? "on" : "off"}`);
+      if (parts.length) lines.push(`${role}: ${parts.join(", ")}`);
+    }
+  }
+  return lines.join(" | ");
 }
 
 async function loadPrompts() {
@@ -219,6 +307,13 @@ async function refresh(runId, generation) {
   const runMetrics = status.run_metrics || status.metrics || {};
   const condition = status.condition_metrics || {};
   $("metric-retries").textContent = num(runMetrics.average_retries, 0);
+  const paramsEl = $("metric-params");
+  if (paramsEl) {
+    paramsEl.textContent = formatGenerationParams(status.generation_params);
+    const title = formatRoleGenerationParamsTitle(status.role_generation_params);
+    if (title) paramsEl.title = title;
+    else paramsEl.removeAttribute("title");
+  }
   $("metric-run-count").textContent = `n=${condition.run_count ?? 0}`;
   $("metric-agreement").textContent = pct(condition.agreement_rate);
   $("metric-agreement").title = `${condition.agreement_count ?? 0} of ${condition.run_count ?? 0} runs`;
@@ -281,11 +376,15 @@ $("start").addEventListener("click", async () => {
     };
     request.seller_prompt = $("seller-prompt").value;
     request.buyer_prompt = $("buyer-prompt").value;
+    Object.assign(request, readGenerationParams());
     const response = await fetch("/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
     if (!response.ok) throw new Error(await responseError(response));
     const data = await response.json(); $("run-id").value = data.run_id; await watch(data.run_id);
   } catch (error) { setMessage(error.message, true); }
 });
+$("seller-model")?.addEventListener("change", syncThinkingAvailability);
+$("buyer-model")?.addEventListener("change", syncThinkingAvailability);
+$("apply-recommended-params")?.addEventListener("click", applyRecommendedParams);
 $("load").addEventListener("click", () => { const runId = $("run-id").value.trim(); if (runId) watch(runId); });
 loadModels().catch((error) => setMessage(error.message, true));
 loadScenarios().catch((error) => setMessage(error.message, true));

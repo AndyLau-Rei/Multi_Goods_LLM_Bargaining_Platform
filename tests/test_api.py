@@ -646,3 +646,155 @@ def test_status_succeeds_when_db_directory_does_not_exist(tmp_path, monkeypatch)
     assert active.json()["condition_metrics"] == {}
     assert client.get("/runs/unknown-run/status").status_code == 404
     assert not missing_db.exists()
+
+
+def test_models_endpoint_exposes_supports_thinking_without_secrets():
+    response = TestClient(app).get("/models")
+    assert response.status_code == 200
+    by_alias = {item["alias"]: item for item in response.json()["models"]}
+    assert by_alias["kimi-k2.6"]["supports_thinking"] is True
+    assert by_alias["deepseek-chat"]["supports_thinking"] is False
+    serialized = json.dumps(response.json()).lower()
+    assert "base_url" not in serialized
+    assert "api_key" not in serialized
+
+
+def test_viewer_page_contains_hyperparameter_controls():
+    client = TestClient(app)
+    page = client.get("/")
+    assert page.status_code == 200
+    for element_id in (
+        "param-temperature",
+        "param-max-tokens",
+        "param-thinking",
+        "apply-recommended-params",
+        "metric-params",
+    ):
+        assert f'id="{element_id}"' in page.text
+
+
+def test_start_run_routes_and_persists_generation_params(tmp_path, monkeypatch):
+    monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
+    captured = {}
+
+    def fake_adapters(models, version, **kwargs):
+        captured["kwargs"] = kwargs
+        return _test_adapters("hp-run"), {
+            "execution": "test",
+            "generation_params": dict(kwargs.get("generation_params") or {}),
+            "roles": {
+                "seller": {"public_alias": models["seller"]["alias"], "generation_params": {"temperature": 0.7, "max_tokens": 1024}},
+                "buyer": {"public_alias": models["buyer"]["alias"], "generation_params": {"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False}},
+            },
+        }
+
+    monkeypatch.setattr(api_module, "create_role_adapters", fake_adapters)
+
+    def test_scenario(path):
+        scenario = load_scenario(path)
+        scenario["private_profiles"]["buyer"]["reservation_utility"] = 0
+        scenario["private_profiles"]["seller"]["reservation_utility"] = 0
+        return scenario
+
+    monkeypatch.setattr(api_module, "load_scenario", test_scenario)
+    scheduled = []
+
+    def capture_task(_background_tasks, function, *args, **kwargs):
+        scheduled.append((function, args, kwargs))
+
+    client = TestClient(app)
+    with patch.object(BackgroundTasks, "add_task", capture_task):
+        response = client.post("/runs", json={
+            "scenario_id": "scenarios/shop_bundle.json",
+            "seller_model": "deepseek-chat",
+            "buyer_model": "kimi-k2.6",
+            "temperature": 0.7,
+            "max_tokens": 1024,
+            "enable_thinking": False,
+        })
+    assert response.status_code == 202
+    assert captured["kwargs"] == {
+        "generation_params": {"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False}
+    }
+    run_id = response.json()["run_id"]
+
+    active_status = client.get(f"/runs/{run_id}/status")
+    assert active_status.status_code == 200
+    assert active_status.json()["generation_params"] == {
+        "temperature": 0.7, "max_tokens": 1024, "enable_thinking": False,
+    }
+    assert active_status.json()["role_generation_params"]["buyer"]["enable_thinking"] is False
+
+    function, args, kwargs = scheduled.pop()
+    function(*args, **kwargs)
+
+    done_status = client.get(f"/runs/{run_id}/status")
+    assert done_status.status_code == 200
+    assert done_status.json()["outcome"]["status"] == "AGREEMENT"
+    assert done_status.json()["generation_params"] == {
+        "temperature": 0.7, "max_tokens": 1024, "enable_thinking": False,
+    }
+    saved = load_run_from_sqlite(run_id, tmp_path / "runs.db")
+    assert saved["model_config"]["generation_params"] == {
+        "temperature": 0.7, "max_tokens": 1024, "enable_thinking": False,
+    }
+
+
+def test_start_run_rejects_invalid_and_unsupported_generation_params(tmp_path, monkeypatch):
+    monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
+    client = TestClient(app)
+
+    for bad_payload in (
+        {"temperature": 2.5},
+        {"temperature": -0.1},
+        {"temperature": True},
+        {"max_tokens": 0},
+        {"max_tokens": 1.5},
+        {"enable_thinking": "yes"},
+    ):
+        with patch.object(BackgroundTasks, "add_task") as schedule:
+            resp = client.post("/runs", json={"scenario_id": "scenarios/shop_bundle.json", **bad_payload})
+        assert resp.status_code == 400
+        assert resp.json()["detail"] == "INVALID_GENERATION_PARAMS"
+        schedule.assert_not_called()
+
+    with patch.object(BackgroundTasks, "add_task") as schedule:
+        unsupported = client.post("/runs", json={
+            "scenario_id": "scenarios/shop_bundle.json",
+            "seller_model": "deepseek-chat",
+            "buyer_model": "kimi-k2.6",
+            "enable_thinking": True,
+        })
+    assert unsupported.status_code == 400
+    assert unsupported.json()["detail"] == "UNSUPPORTED_THINKING_MODE"
+    schedule.assert_not_called()
+
+    monkeypatch.setattr(api_module, "create_role_adapters", lambda *_, **__: (_test_adapters(), {"execution": "test"}))
+    with patch.object(BackgroundTasks, "add_task"):
+        supported = client.post("/runs", json={
+            "scenario_id": "scenarios/shop_bundle.json",
+            "seller_model": "kimi-k2.6",
+            "buyer_model": "Qwen3.8-27B",
+            "enable_thinking": True,
+        })
+    assert supported.status_code == 202
+
+
+def test_web_condition_id_separates_distinct_generation_params(tmp_path, monkeypatch):
+    monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
+    monkeypatch.setattr(api_module, "create_role_adapters", lambda *_, **__: (_test_adapters(), {"execution": "test"}))
+    client = TestClient(app)
+
+    with patch.object(BackgroundTasks, "add_task"):
+        r_default = client.post("/runs", json={"scenario_id": "scenarios/shop_bundle.json"}).json()["run_id"]
+        r_temp07_a = client.post("/runs", json={"scenario_id": "scenarios/shop_bundle.json", "temperature": 0.7}).json()["run_id"]
+        r_temp07_b = client.post("/runs", json={"scenario_id": "scenarios/shop_bundle.json", "temperature": 0.7}).json()["run_id"]
+        r_temp02 = client.post("/runs", json={"scenario_id": "scenarios/shop_bundle.json", "temperature": 0.2}).json()["run_id"]
+
+    cid_default = client.get(f"/runs/{r_default}/status").json()["condition_id"]
+    cid_07_a = client.get(f"/runs/{r_temp07_a}/status").json()["condition_id"]
+    cid_07_b = client.get(f"/runs/{r_temp07_b}/status").json()["condition_id"]
+    cid_02 = client.get(f"/runs/{r_temp02}/status").json()["condition_id"]
+
+    assert cid_07_a == cid_07_b
+    assert len({cid_default, cid_07_a, cid_02}) == 3

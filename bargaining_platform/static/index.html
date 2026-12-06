@@ -49,6 +49,28 @@
                 <option value="">Loading prompts...</option>
               </select>
             </label>
+            <div class="sm:col-span-2 rounded-xl border border-gray-100 bg-gray-50/70 p-3.5">
+              <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-medium text-gray-500">Model parameters (shared)</span>
+                <button id="apply-recommended-params" type="button" class="rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200">Use recommended (0.7 / 1024 / Off)</button>
+              </div>
+              <div class="grid gap-3 sm:grid-cols-3">
+                <label class="text-xs font-medium text-gray-500">Temperature
+                  <input id="param-temperature" type="number" min="0" max="2" step="0.1" placeholder="Model default" class="mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none transition placeholder:text-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100">
+                </label>
+                <label class="text-xs font-medium text-gray-500">Max tokens
+                  <input id="param-max-tokens" type="number" min="1" max="32768" step="1" placeholder="Model default" class="mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none transition placeholder:text-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100">
+                </label>
+                <label class="text-xs font-medium text-gray-500">Thinking
+                  <select id="param-thinking" class="mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-gray-400">
+                    <option value="">Model default</option>
+                    <option value="false">Off</option>
+                    <option value="true">On</option>
+                  </select>
+                </label>
+              </div>
+              <p id="param-thinking-hint" class="mt-1.5 min-h-4 text-xs text-gray-400"></p>
+            </div>
             <label class="text-xs font-medium text-gray-500 sm:col-span-2">Load existing Run ID
               <input id="run-id" type="text" placeholder="run-..." class="mt-1.5 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100">
             </label>
@@ -73,6 +95,7 @@
         <dl class="space-y-3">
           <div class="flex items-end justify-between border-b border-gray-100 pb-3"><dt class="text-sm text-gray-500">Round</dt><dd id="metric-round" class="text-lg font-semibold text-gray-900">—</dd></div>
           <div class="flex items-end justify-between border-b border-gray-100 pb-3"><dt class="text-sm text-gray-500">Retries</dt><dd id="metric-retries" class="text-lg font-semibold text-gray-900">—</dd></div>
+          <div class="flex items-baseline justify-between gap-2 border-b border-gray-100 pb-3"><dt class="text-sm text-gray-500">Parameters</dt><dd id="metric-params" class="text-right text-xs font-medium text-gray-700">—</dd></div>
           <div class="flex items-end justify-between border-b border-gray-100 pb-3"><dt class="text-sm text-gray-500">Buyer surplus share</dt><dd id="metric-buyer-share" class="text-lg font-semibold text-gray-900">—</dd></div>
           <div class="flex items-end justify-between border-b border-gray-100 pb-3"><dt class="text-sm text-gray-500">Price / value</dt><dd id="metric-price-value" class="text-lg font-semibold text-gray-900">—</dd></div>
           <div class="flex items-end justify-between"><dt class="text-sm text-gray-500">Trade efficiency</dt><dd id="metric-efficiency" class="text-lg font-semibold text-gray-900">—</dd></div>
