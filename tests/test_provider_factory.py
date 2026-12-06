@@ -137,3 +137,86 @@ def test_model_config_is_persisted_without_keys(tmp_path, monkeypatch):
     serialized = json.dumps(saved)
     assert "seller-secret" not in serialized
     assert "buyer-secret" not in serialized
+
+
+def test_available_models_reports_supports_thinking():
+    info = provider_factory.available_models()
+    by_alias = {item["alias"]: item for item in info["models"]}
+    for alias in ("kimi-k2.6", "Qwen3.8-27B", "glm-5.3-flash"):
+        assert by_alias[alias]["supports_thinking"] is True
+    for alias in ("deepseek-chat", "claude-haiku-5-5", "gpt-5.4-nano", "gemini-3.5-flash-lite"):
+        assert by_alias[alias]["supports_thinking"] is False
+    serialized = json.dumps(info).lower()
+    assert "base_url" not in serialized
+    assert "api_key" not in serialized
+
+
+def test_normalize_generation_params_validation():
+    assert provider_factory.normalize_generation_params(None) == {}
+    assert provider_factory.normalize_generation_params(
+        {"temperature": 1, "max_tokens": 1024, "enable_thinking": None}
+    ) == {"temperature": 1.0, "max_tokens": 1024}
+
+    invalid_cases = [
+        "not-a-mapping",
+        {"unknown": 1},
+        {"temperature": True},
+        {"temperature": -0.1},
+        {"temperature": 2.1},
+        {"temperature": float("nan")},
+        {"max_tokens": False},
+        {"max_tokens": 0},
+        {"max_tokens": 32769},
+        {"max_tokens": 10.5},
+        {"enable_thinking": "false"},
+    ]
+    for bad in invalid_cases:
+        with pytest.raises(ValueError, match="^INVALID_GENERATION_PARAMS$"):
+            provider_factory.normalize_generation_params(bad)
+
+
+def test_create_role_adapters_resolves_and_persists_generation_params(tmp_path, monkeypatch):
+    monkeypatch.setattr(provider_factory, "_WHITELIST_PATH", _registry(tmp_path))
+    models, version = provider_factory.resolve_models("gpt-test", "gemini-test")
+    models["buyer"]["capabilities"] = {"thinking_param": "enable_thinking"}
+
+    adapters, metadata = provider_factory.create_role_adapters(
+        models,
+        version,
+        role_keys={"seller": "s", "buyer": "b"},
+        generation_params={"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False},
+    )
+    assert metadata["generation_params"] == {
+        "temperature": 0.7,
+        "max_tokens": 1024,
+        "enable_thinking": False,
+    }
+    assert metadata["roles"]["seller"]["generation_params"] == {"temperature": 0.7, "max_tokens": 1024}
+    assert metadata["roles"]["buyer"]["generation_params"] == {
+        "temperature": 0.7,
+        "max_tokens": 1024,
+        "enable_thinking": False,
+    }
+    assert adapters["seller"].generation_params == {"temperature": 0.7, "max_tokens": 1024}
+    assert adapters["buyer"].generation_params == {
+        "temperature": 0.7,
+        "max_tokens": 1024,
+        "enable_thinking": False,
+    }
+
+    with pytest.raises(ValueError, match="^UNSUPPORTED_THINKING_MODE$"):
+        provider_factory.create_role_adapters(
+            models,
+            version,
+            role_keys={"seller": "s", "buyer": "b"},
+            generation_params={"enable_thinking": True},
+        )
+
+    _, default_metadata = provider_factory.create_role_adapters(
+        models,
+        version,
+        role_keys={"seller": "s", "buyer": "b"},
+        generation_params=None,
+    )
+    assert "generation_params" not in default_metadata
+    assert "generation_params" not in default_metadata["roles"]["seller"]
