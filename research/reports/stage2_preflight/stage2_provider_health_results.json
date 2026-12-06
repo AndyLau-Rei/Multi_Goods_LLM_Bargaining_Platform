@@ -1,0 +1,20 @@
+[
+  {
+    "alias": "claude-haiku-5-5",
+    "ok": true,
+    "latency_ms": 2143.55,
+    "error": null
+  },
+  {
+    "alias": "deepseek-chat",
+    "ok": true,
+    "latency_ms": 360.53,
+    "error": null
+  },
+  {
+    "alias": "kimi-k2.6",
+    "ok": true,
+    "latency_ms": 2507.1,
+    "error": null
+  }
+]

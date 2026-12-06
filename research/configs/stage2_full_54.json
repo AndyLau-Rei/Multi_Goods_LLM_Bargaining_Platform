@@ -8,9 +8,9 @@
     "contract_arms": ["cond_discount", "net_bundle", "single_only"],
     "max_rounds": [8, 16],
     "model_pairs": [
+      ["claude-haiku-5-5", "claude-haiku-5-5"],
       ["deepseek-chat", "deepseek-chat"],
-      ["gpt-4o-mini", "gpt-4o-mini"],
-      ["qwen-plus", "qwen-plus"]
+      ["kimi-k2.6", "kimi-k2.6"]
     ]
   }
 }

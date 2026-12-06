@@ -7,10 +7,12 @@ import json
 import re
 import sys
 import time
-from typing import Any, Callable, Iterable
+from pathlib import Path
+from typing import Any, Callable, Iterable, Mapping
 
 from bargaining_platform.model_adapter import BaseLLMAdapter
-from bargaining_platform.provider_factory import create_role_adapters, resolve_models
+
+from .provider_key_resolver import DEFAULT_REQUEST_TIMEOUT, create_provider_role_adapters
 
 _PROBE_MESSAGES = [
     {"role": "user", "content": 'Reply with exactly one JSON object: {"ok": true}'}
@@ -66,6 +68,8 @@ def check_models_health(
     shared_key: str | None = None,
     role_keys: dict[str, str | None] | None = None,
     adapter_factory: Callable[[str], BaseLLMAdapter] | None = None,
+    env: Mapping[str, str] | None = None,
+    timeout: float = DEFAULT_REQUEST_TIMEOUT,
 ) -> list[dict[str, Any]]:
     """Probe each unique model alias in order without aborting on first failure."""
     unique_aliases = list(dict.fromkeys(model_aliases))
@@ -75,9 +79,8 @@ def check_models_health(
             if adapter_factory is not None:
                 adapter = adapter_factory(alias)
             else:
-                models, registry_version = resolve_models(alias, alias)
-                adapters, _ = create_role_adapters(
-                    models, registry_version, shared_key=shared_key, role_keys=role_keys
+                adapters, _ = create_provider_role_adapters(
+                    alias, alias, shared_key=shared_key, role_keys=role_keys, env=env, timeout=timeout
                 )
                 adapter = adapters["seller"]
         except Exception as exc:
@@ -98,6 +101,8 @@ def assert_models_healthy(
     shared_key: str | None = None,
     role_keys: dict[str, str | None] | None = None,
     adapter_factory: Callable[[str], BaseLLMAdapter] | None = None,
+    env: Mapping[str, str] | None = None,
+    timeout: float = DEFAULT_REQUEST_TIMEOUT,
 ) -> list[dict[str, Any]]:
     """Probe target models and raise HealthCheckError if any fails."""
     results = check_models_health(
@@ -105,6 +110,8 @@ def assert_models_healthy(
         shared_key=shared_key,
         role_keys=role_keys,
         adapter_factory=adapter_factory,
+        env=env,
+        timeout=timeout,
     )
     failures = [r for r in results if not r["ok"]]
     if failures:
@@ -113,14 +120,43 @@ def assert_models_healthy(
     return results
 
 
+def write_health_report(results: list[dict[str, Any]], out_dir: str | Path) -> Path:
+    """Write JSON and English Markdown pre-flight health reports to out_dir."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "stage2_provider_health_results.json").write_text(
+        json.dumps(results, indent=2) + "\n", encoding="utf-8"
+    )
+    passed = sum(1 for r in results if r.get("ok"))
+    lines = [
+        "# Stage 2 Provider Pre-Flight Health Report",
+        "",
+        f"- **Summary**: `{passed} / {len(results)}` models passed pre-flight JSON probe",
+        "",
+        "| Alias | Status | Latency (ms) | Error |",
+        "|---|---|---|---|",
+    ]
+    for r in results:
+        status = "PASS" if r.get("ok") else "FAIL"
+        err = (r.get("error") or "").replace("|", "\\|").replace("\n", " ")
+        lines.append(f"| `{r.get('alias')}` | {status} | {r.get('latency_ms', 0.0):.2f} | {err or '-'} |")
+    report_path = out / "stage2_provider_health_report.md"
+    report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return report_path
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Pre-flight LLM provider health check")
     parser.add_argument("--models", nargs="+", required=True, help="Model aliases to probe")
+    parser.add_argument("--out", default=None, help="Optional output directory for health report")
     args = parser.parse_args(argv)
-    try:
-        results = assert_models_healthy(args.models)
-    except HealthCheckError as exc:
-        print(str(exc), file=sys.stderr)
+    results = check_models_health(args.models)
+    if args.out is not None:
+        write_health_report(results, args.out)
+    failures = [r for r in results if not r["ok"]]
+    if failures:
+        summary = "; ".join(f"{r['alias']}: {r['error']}" for r in failures)
+        print(f"Pre-flight health check failed: {summary}", file=sys.stderr)
         return 1
     print(json.dumps(results, indent=2))
     return 0

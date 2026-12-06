@@ -434,6 +434,7 @@ def generate_report(
     *,
     render_figures: bool = True,
     max_groups: int = 18,
+    report_name: str = "report.md",
 ) -> dict[str, Any]:
     """Generate CSV tables, split figures, and English Markdown report enforcing all 5 audit guardrails."""
     out = Path(out_dir)
@@ -640,22 +641,24 @@ def generate_report(
         if fig_count
         else "- `figures/`: No PNG figures rendered (matplotlib unavailable or disabled)",
     ])
-    (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out / report_name).write_text("\n".join(lines) + "\n", encoding="utf-8")
     return a0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Analyze experiment SQLite DB and generate report")
     parser.add_argument("--db-path", required=True, help="Path to SQLite database")
-    parser.add_argument("--out", required=True, help="Output directory for CSVs and report.md")
+    parser.add_argument("--out", required=True, help="Output directory for CSVs and report")
     parser.add_argument("--no-figures", action="store_true", help="Skip PNG figure generation")
     parser.add_argument("--max-groups", type=int, default=18, help="Max groups per figure before splitting")
+    parser.add_argument("--report-name", default="report.md", help="Output Markdown filename")
     args = parser.parse_args(argv)
     summary = generate_report(
         args.db_path,
         args.out,
         render_figures=not args.no_figures,
         max_groups=args.max_groups,
+        report_name=args.report_name,
     )
     print(json.dumps(summary, indent=2))
     return 0

@@ -213,9 +213,11 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
             npb_max = float((p_max - (V + C) / 2) / gft) if gft > 0 else 0.0
             npb_structural_rows.append({
                 "run_id": run_id,
+                "model_pair": model_pair,
                 "zopa": zopa,
                 "info_level": info_level,
                 "contract_arm": contract_arm,
+                "max_rounds": max_rounds,
                 "q_A": qA,
                 "q_B": qB,
                 "has_condition": bool(last_valid_prop.get("conditions")),
@@ -261,9 +263,11 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
                     budget = float(scenario["private_profiles"]["buyer"]["budget"])
                     failed_accept_records.append({
                         "run_id": run_id,
+                        "model_pair": model_pair,
                         "zopa": zopa,
                         "info_level": info_level,
                         "contract_arm": contract_arm,
+                        "max_rounds": max_rounds,
                         "error_code": failed_accept_err,
                         "basket": (items.get("A", 0), items.get("B", 0)),
                         "orig_total": orig_tot,
@@ -400,62 +404,96 @@ def run_diagnostics(db_path: str | Path) -> dict[str, Any]:
         row["fa_holm_p"] = round(fh, 4)
 
     if g3_raw:
-        c_n = sum(r["cond_n"] for r in g3_raw)
-        n_n = sum(r["net_n"] for r in g3_raw)
-        c_d = sum(r["cond_deals"] for r in g3_raw)
-        n_d = sum(r["net_deals"] for r in g3_raw)
-        c_fa = sum(r["cond_failed_accepts"] for r in g3_raw)
-        n_fa = sum(r["net_failed_accepts"] for r in g3_raw)
-        p_d_pool = fisher_exact_two_sided(c_d, c_n - c_d, n_d, n_n - n_d)
-        p_fa_pool = fisher_exact_two_sided(c_fa, c_n - c_fa, n_fa, n_n - n_fa)
-        g3_raw.append({
-            "comparison": "POOLED_ALL_CELLS",
-            "model_pair": g3_raw[0]["model_pair"],
-            "cond_n": c_n,
-            "net_n": n_n,
-            "cond_deals": c_d,
-            "net_deals": n_d,
-            "deal_fisher_p": round(p_d_pool, 4),
-            "deal_holm_p": round(p_d_pool, 4),
-            "cond_failed_accepts": c_fa,
-            "net_failed_accepts": n_fa,
-            "fa_fisher_p": round(p_fa_pool, 4),
-            "fa_holm_p": round(p_fa_pool, 4),
-            "cond_prop_cond_rate": "",
-            "net_prop_cond_rate": "",
-            "cond_prop_bundle_rate": "",
-            "net_prop_bundle_rate": "",
-            "cond_non_fatal_retries": sum(r["cond_non_fatal_retries"] for r in g3_raw),
-            "net_non_fatal_retries": sum(r["net_non_fatal_retries"] for r in g3_raw),
-        })
+        base_g3_rows = list(g3_raw)
+        model_pairs = sorted({r["model_pair"] for r in base_g3_rows})
+        for mp in model_pairs:
+            mp_rows = [r for r in base_g3_rows if r["model_pair"] == mp]
+            c_n = sum(r["cond_n"] for r in mp_rows)
+            n_n = sum(r["net_n"] for r in mp_rows)
+            c_d = sum(r["cond_deals"] for r in mp_rows)
+            n_d = sum(r["net_deals"] for r in mp_rows)
+            c_fa = sum(r["cond_failed_accepts"] for r in mp_rows)
+            n_fa = sum(r["net_failed_accepts"] for r in mp_rows)
+            p_d_pool = fisher_exact_two_sided(c_d, c_n - c_d, n_d, n_n - n_d)
+            p_fa_pool = fisher_exact_two_sided(c_fa, c_n - c_fa, n_fa, n_n - n_fa)
+            g3_raw.append({
+                "comparison": "POOLED_ALL_CELLS",
+                "model_pair": mp,
+                "cond_n": c_n,
+                "net_n": n_n,
+                "cond_deals": c_d,
+                "net_deals": n_d,
+                "deal_fisher_p": round(p_d_pool, 4),
+                "deal_holm_p": round(p_d_pool, 4),
+                "cond_failed_accepts": c_fa,
+                "net_failed_accepts": n_fa,
+                "fa_fisher_p": round(p_fa_pool, 4),
+                "fa_holm_p": round(p_fa_pool, 4),
+                "cond_prop_cond_rate": "",
+                "net_prop_cond_rate": "",
+                "cond_prop_bundle_rate": "",
+                "net_prop_bundle_rate": "",
+                "cond_non_fatal_retries": sum(r["cond_non_fatal_retries"] for r in mp_rows),
+                "net_non_fatal_retries": sum(r["net_non_fatal_retries"] for r in mp_rows),
+            })
+        if len(model_pairs) > 1:
+            c_n = sum(r["cond_n"] for r in base_g3_rows)
+            n_n = sum(r["net_n"] for r in base_g3_rows)
+            c_d = sum(r["cond_deals"] for r in base_g3_rows)
+            n_d = sum(r["net_deals"] for r in base_g3_rows)
+            c_fa = sum(r["cond_failed_accepts"] for r in base_g3_rows)
+            n_fa = sum(r["net_failed_accepts"] for r in base_g3_rows)
+            p_d_pool = fisher_exact_two_sided(c_d, c_n - c_d, n_d, n_n - n_d)
+            p_fa_pool = fisher_exact_two_sided(c_fa, c_n - c_fa, n_fa, n_n - n_fa)
+            g3_raw.append({
+                "comparison": "POOLED_ALL_MODELS",
+                "model_pair": "ALL_MODELS",
+                "cond_n": c_n,
+                "net_n": n_n,
+                "cond_deals": c_d,
+                "net_deals": n_d,
+                "deal_fisher_p": round(p_d_pool, 4),
+                "deal_holm_p": round(p_d_pool, 4),
+                "cond_failed_accepts": c_fa,
+                "net_failed_accepts": n_fa,
+                "fa_fisher_p": round(p_fa_pool, 4),
+                "fa_holm_p": round(p_fa_pool, 4),
+                "cond_prop_cond_rate": "",
+                "net_prop_cond_rate": "",
+                "cond_prop_bundle_rate": "",
+                "net_prop_bundle_rate": "",
+                "cond_non_fatal_retries": sum(r["cond_non_fatal_retries"] for r in base_g3_rows),
+                "net_non_fatal_retries": sum(r["net_non_fatal_retries"] for r in base_g3_rows),
+            })
 
-    # Info gradient in impasse (symmetric vs asymmetric)
-    sym_n = sum(outcome_agg[k]["n_runs"] for k in outcome_agg if k[1] == "impasse" and k[2] == "symmetric")
-    sym_d = sum(outcome_agg[k]["agreements"] for k in outcome_agg if k[1] == "impasse" and k[2] == "symmetric")
-    asym_n = sum(outcome_agg[k]["n_runs"] for k in outcome_agg if k[1] == "impasse" and k[2] == "asymmetric")
-    asym_d = sum(outcome_agg[k]["agreements"] for k in outcome_agg if k[1] == "impasse" and k[2] == "asymmetric")
-    if sym_n > 0 and asym_n > 0:
-        p_info = fisher_exact_two_sided(sym_d, sym_n - sym_d, asym_d, asym_n - asym_d)
-        g3_raw.append({
-            "comparison": "INFO_GRADIENT_IMPASSE(sym_vs_asym)",
-            "model_pair": g3_raw[0]["model_pair"] if g3_raw else "unknown",
-            "cond_n": sym_n,
-            "net_n": asym_n,
-            "cond_deals": sym_d,
-            "net_deals": asym_d,
-            "deal_fisher_p": round(p_info, 4),
-            "deal_holm_p": round(p_info, 4),
-            "cond_failed_accepts": "",
-            "net_failed_accepts": "",
-            "fa_fisher_p": "",
-            "fa_holm_p": "",
-            "cond_prop_cond_rate": "",
-            "net_prop_cond_rate": "",
-            "cond_prop_bundle_rate": "",
-            "net_prop_bundle_rate": "",
-            "cond_non_fatal_retries": "",
-            "net_non_fatal_retries": "",
-        })
+    # Info gradient in impasse (symmetric vs asymmetric) per model_pair
+    for mp in sorted({k[0] for k in outcome_agg}):
+        sym_n = sum(outcome_agg[k]["n_runs"] for k in outcome_agg if k[0] == mp and k[1] == "impasse" and k[2] == "symmetric")
+        sym_d = sum(outcome_agg[k]["agreements"] for k in outcome_agg if k[0] == mp and k[1] == "impasse" and k[2] == "symmetric")
+        asym_n = sum(outcome_agg[k]["n_runs"] for k in outcome_agg if k[0] == mp and k[1] == "impasse" and k[2] == "asymmetric")
+        asym_d = sum(outcome_agg[k]["agreements"] for k in outcome_agg if k[0] == mp and k[1] == "impasse" and k[2] == "asymmetric")
+        if sym_n > 0 and asym_n > 0:
+            p_info = fisher_exact_two_sided(sym_d, sym_n - sym_d, asym_d, asym_n - asym_d)
+            g3_raw.append({
+                "comparison": "INFO_GRADIENT_IMPASSE(sym_vs_asym)",
+                "model_pair": mp,
+                "cond_n": sym_n,
+                "net_n": asym_n,
+                "cond_deals": sym_d,
+                "net_deals": asym_d,
+                "deal_fisher_p": round(p_info, 4),
+                "deal_holm_p": round(p_info, 4),
+                "cond_failed_accepts": "",
+                "net_failed_accepts": "",
+                "fa_fisher_p": "",
+                "fa_holm_p": "",
+                "cond_prop_cond_rate": "",
+                "net_prop_cond_rate": "",
+                "cond_prop_bundle_rate": "",
+                "net_prop_bundle_rate": "",
+                "cond_non_fatal_retries": "",
+                "net_non_fatal_retries": "",
+            })
 
     return {
         "total_runs": len(run_ids),
@@ -479,8 +517,13 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
         writer.writerows(rows)
 
 
-def generate_diagnostics_report(db_path: str | Path, out_dir: str | Path) -> dict[str, Any]:
-    """Generate 4 diagnostic CSV tables and diagnostics_report.md in out_dir."""
+def generate_diagnostics_report(
+    db_path: str | Path,
+    out_dir: str | Path,
+    *,
+    report_name: str = "diagnostics_report.md",
+) -> dict[str, Any]:
+    """Generate 4 diagnostic CSV tables and an English diagnostics Markdown report in out_dir."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     diag = run_diagnostics(db_path)
@@ -526,14 +569,14 @@ def generate_diagnostics_report(db_path: str | Path, out_dir: str | Path) -> dic
         "Sellers broadly adopt a full-catalog max-quantity opening heuristic in Round 1, introducing a major structural confound across ZOPA zones:",
         "- **`wide_zopa` and `trap`**: Sellers open with `(5,5)` in Round 1 in nearly all runs, but `(5,5)` has seller cost `525` plus reservation utility `100` (minimum feasible payment `625 > B=500`), which is **mathematically infeasible**.",
         "- **`impasse`**: The same max-quantity opening `(3,5)` happens to hit the global optimal feasible frontier (`GFT = 380`), causing `impasse` to achieve a higher deal rate than `wide_zopa`.",
-        "- **Zombie Bundling**: In `trap` ($v_B=15 < c_B=35$), although deal-level `trap_rate = 0.000`, both parties keep `B` in the basket across 8 rounds (pushing `B`'s price down to `2–10` rather than dropping it), leaving 85%–92% of valid proposals containing `B`.",
+        "- **Zombie Bundling**: In `trap` ($v_B=15 < c_B=35$), negotiators often retain item `B` in the basket across rounds rather than dropping it.",
         "",
-        "| ZOPA | Info Level | Contract Arm | R1 Max-Qty Opening Rate | Top Proposed Basket | Share | B Proposal Rate |",
-        "|---|---|---|---|---|---|---|",
+        "| Model Pair | ZOPA | Info Level | Contract Arm | Rounds | R1 Max-Qty Opening Rate | Top Proposed Basket | Share | B Proposal Rate |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in mc:
         lines.append(
-            f"| {r['zopa']} | {r['info_level']} | {r['contract_arm']} | {r['opening_max_all_rate']:.1%} | `{r['top_proposed_basket']}` | {r['top_proposed_basket_share']:.1%} | {r['b_proposal_rate']:.1%} |"
+            f"| {r['model_pair']} | {r['zopa']} | {r['info_level']} | {r['contract_arm']} | {r['max_rounds']} | {r['opening_max_all_rate']:.1%} | `{r['top_proposed_basket']}` | {r['top_proposed_basket_share']:.1%} | {r['b_proposal_rate']:.1%} |"
         )
 
     lines.extend([
@@ -545,12 +588,12 @@ def generate_diagnostics_report(db_path: str | Path, out_dir: str | Path) -> dic
         "",
         "Most `NO_DEAL` outcomes are not rational `WALK_AWAY` exits, but premature or miscalculated `ACCEPT` actions rejected by hard-constraint checks:",
         "",
-        "| ZOPA | Info Level | Contract Arm | Agree | Max Rounds | Walk Away | Failed Accept | BUDGET_EXCEEDED | ACCEPT_REQ_NOT_MET | RES_NOT_MET | BELOW_FLOOR | Active-Cond Failed Accept |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| Model Pair | ZOPA | Info Level | Contract Arm | Rounds | Agree | Max Rounds | Walk Away | Failed Accept | BUDGET_EXCEEDED | ACCEPT_REQ_NOT_MET | RES_NOT_MET | BELOW_FLOOR | Active-Cond Failed Accept |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ])
     for r in ob:
         lines.append(
-            f"| {r['zopa']} | {r['info_level']} | {r['contract_arm']} | {r['agreements']} | {r['max_rounds_timeouts']} | {r['walk_aways']} | {r['failed_accepts']} | {r['fa_budget_exceeded']} | {r['fa_acceptance_req_not_met']} | {r['fa_res_not_met']} | {r['fa_price_below_floor']} | {r['fa_with_active_condition']} |"
+            f"| {r['model_pair']} | {r['zopa']} | {r['info_level']} | {r['contract_arm']} | {r['max_rounds']} | {r['agreements']} | {r['max_rounds_timeouts']} | {r['walk_aways']} | {r['failed_accepts']} | {r['fa_budget_exceeded']} | {r['fa_acceptance_req_not_met']} | {r['fa_res_not_met']} | {r['fa_price_below_floor']} | {r['fa_with_active_condition']} |"
         )
 
     if budget_overs:
@@ -575,12 +618,12 @@ def generate_diagnostics_report(db_path: str | Path, out_dir: str | Path) -> dic
         "",
         "## 4. Key Finding 4: G3 Manipulation Check & Proposal-Level vs. Deal-Level Divergence",
         "",
-        "| Comparison | cond_deals / n | net_deals / n | Deal Fisher p | Deal Holm p | cond Failed Accept | net Failed Accept | Failed Accept Fisher p | cond Prop Cond Rate |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Model Pair | Comparison | cond_deals / n | net_deals / n | Deal Fisher p | Deal Holm p | cond Failed Accept | net Failed Accept | Failed Accept Fisher p | cond Prop Cond Rate |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ])
     for r in g3:
         lines.append(
-            f"| {r['comparison']} | {r['cond_deals']}/{r['cond_n']} | {r['net_deals']}/{r['net_n']} | {r['deal_fisher_p']} | {r['deal_holm_p']} | {r['cond_failed_accepts']} | {r['net_failed_accepts']} | {r['fa_fisher_p']} | {r['cond_prop_cond_rate']} |"
+            f"| {r['model_pair']} | {r['comparison']} | {r['cond_deals']}/{r['cond_n']} | {r['net_deals']}/{r['net_n']} | {r['deal_fisher_p']} | {r['deal_holm_p']} | {r['cond_failed_accepts']} | {r['net_failed_accepts']} | {r['fa_fisher_p']} | {r['cond_prop_cond_rate']} |"
         )
 
     lines.extend([
@@ -592,12 +635,12 @@ def generate_diagnostics_report(db_path: str | Path, out_dir: str | Path) -> dic
         f"- Across all `{len(npb_rows)}` agreements, mean observed `NPB` is `{mean_npb:.4f}`, whereas mean normalized position within the feasible payment interval $\\tau$ is `{mean_tau:.4f}` (near the 0.5 midpoint).",
         f"- `{n_35}/{len(npb_rows)}` agreements occurred on basket `(3,5)`, where buyer budget `B=500` truncates feasible payments to `P in [485, 500]`, corresponding to `NPB in [-0.2368, -0.1974]` (`NPB=0` is mathematically unreachable).",
         "",
-        "| Run ID | ZOPA | Info | Arm | Basket | GFT | P | [P_min, P_max] | tau | NPB | Feasible NPB Range | 0 Reachable |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| Run ID | Model Pair | ZOPA | Info | Arm | Rounds | Basket | GFT | P | [P_min, P_max] | tau | NPB | Feasible NPB Range | 0 Reachable |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ])
     for r in npb_rows:
         lines.append(
-            f"| {r['run_id']} | {r['zopa']} | {r['info_level']} | {r['contract_arm']} | ({r['q_A']},{r['q_B']}) | {r['gft']:.0f} | {r['payment']:.0f} | [{r['p_min']:.0f},{r['p_max']:.0f}] | {r['tau_in_feasible']:.2f} | {r['npb']:.4f} | [{r['npb_feasible_min']:.4f},{r['npb_feasible_max']:.4f}] | {r['npb_zero_reachable']} |"
+            f"| {r['run_id']} | {r['model_pair']} | {r['zopa']} | {r['info_level']} | {r['contract_arm']} | {r['max_rounds']} | ({r['q_A']},{r['q_B']}) | {r['gft']:.0f} | {r['payment']:.0f} | [{r['p_min']:.0f},{r['p_max']:.0f}] | {r['tau_in_feasible']:.2f} | {r['npb']:.4f} | [{r['npb_feasible_min']:.4f},{r['npb_feasible_max']:.4f}] | {r['npb_zero_reachable']} |"
         )
 
     if diag["excerpts"]:
@@ -609,16 +652,17 @@ def generate_diagnostics_report(db_path: str | Path, out_dir: str | Path) -> dic
             lines.append("```")
             lines.append("")
 
-    (out / "diagnostics_report.md").write_text("\n".join(lines), encoding="utf-8")
+    (out / report_name).write_text("\n".join(lines), encoding="utf-8")
     return diag
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run micro-behavioral and failure diagnostics")
     parser.add_argument("--db-path", required=True, help="Path to SQLite runs database")
-    parser.add_argument("--out", required=True, help="Output directory for CSVs and diagnostics_report.md")
+    parser.add_argument("--out", required=True, help="Output directory for CSVs and diagnostics report")
+    parser.add_argument("--report-name", default="diagnostics_report.md", help="Output Markdown filename")
     args = parser.parse_args(argv)
-    diag = generate_diagnostics_report(args.db_path, args.out)
+    diag = generate_diagnostics_report(args.db_path, args.out, report_name=args.report_name)
     ob = diag["outcome_breakdown"]
     print(json.dumps({
         "total_runs": diag["total_runs"],

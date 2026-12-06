@@ -9,7 +9,7 @@
       "contract_arm": "cond_discount",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "gpt-4o-mini"
+      "buyer_model": "claude-haiku-5-5"
     },
     {
       "zopa": "wide_zopa",
@@ -17,7 +17,7 @@
       "contract_arm": "cond_discount",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "gpt-4o-mini"
+      "buyer_model": "claude-haiku-5-5"
     },
     {
       "zopa": "impasse",
@@ -25,7 +25,7 @@
       "contract_arm": "cond_discount",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "gpt-4o-mini"
+      "buyer_model": "claude-haiku-5-5"
     },
     {
       "zopa": "impasse",
@@ -33,7 +33,7 @@
       "contract_arm": "cond_discount",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "gpt-4o-mini"
+      "buyer_model": "claude-haiku-5-5"
     },
     {
       "zopa": "wide_zopa",
@@ -41,7 +41,7 @@
       "contract_arm": "net_bundle",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "gpt-4o-mini"
+      "buyer_model": "claude-haiku-5-5"
     },
     {
       "zopa": "impasse",
@@ -49,14 +49,14 @@
       "contract_arm": "net_bundle",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "gpt-4o-mini"
+      "buyer_model": "claude-haiku-5-5"
     },
     {
       "zopa": "wide_zopa",
       "info_level": "asymmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
+      "seller_model": "claude-haiku-5-5",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -64,7 +64,7 @@
       "info_level": "semi_symmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
+      "seller_model": "claude-haiku-5-5",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -72,7 +72,7 @@
       "info_level": "asymmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
+      "seller_model": "claude-haiku-5-5",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -80,7 +80,7 @@
       "info_level": "semi_symmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
+      "seller_model": "claude-haiku-5-5",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -88,7 +88,7 @@
       "info_level": "asymmetric",
       "contract_arm": "net_bundle",
       "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
+      "seller_model": "claude-haiku-5-5",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -96,7 +96,7 @@
       "info_level": "asymmetric",
       "contract_arm": "net_bundle",
       "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
+      "seller_model": "claude-haiku-5-5",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -105,7 +105,7 @@
       "contract_arm": "cond_discount",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "qwen-plus"
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "wide_zopa",
@@ -113,7 +113,7 @@
       "contract_arm": "cond_discount",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "qwen-plus"
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "impasse",
@@ -121,7 +121,7 @@
       "contract_arm": "cond_discount",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "qwen-plus"
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "impasse",
@@ -129,7 +129,7 @@
       "contract_arm": "cond_discount",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "qwen-plus"
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "wide_zopa",
@@ -137,7 +137,7 @@
       "contract_arm": "net_bundle",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "qwen-plus"
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "impasse",
@@ -145,14 +145,14 @@
       "contract_arm": "net_bundle",
       "max_rounds": 8,
       "seller_model": "deepseek-chat",
-      "buyer_model": "qwen-plus"
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "wide_zopa",
       "info_level": "asymmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "qwen-plus",
+      "seller_model": "kimi-k2.6",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -160,7 +160,7 @@
       "info_level": "semi_symmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "qwen-plus",
+      "seller_model": "kimi-k2.6",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -168,7 +168,7 @@
       "info_level": "asymmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "qwen-plus",
+      "seller_model": "kimi-k2.6",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -176,7 +176,7 @@
       "info_level": "semi_symmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "qwen-plus",
+      "seller_model": "kimi-k2.6",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -184,7 +184,7 @@
       "info_level": "asymmetric",
       "contract_arm": "net_bundle",
       "max_rounds": 8,
-      "seller_model": "qwen-plus",
+      "seller_model": "kimi-k2.6",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -192,7 +192,7 @@
       "info_level": "asymmetric",
       "contract_arm": "net_bundle",
       "max_rounds": 8,
-      "seller_model": "qwen-plus",
+      "seller_model": "kimi-k2.6",
       "buyer_model": "deepseek-chat"
     },
     {
@@ -200,96 +200,96 @@
       "info_level": "asymmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
-      "buyer_model": "qwen-plus"
+      "seller_model": "claude-haiku-5-5",
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "wide_zopa",
       "info_level": "semi_symmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
-      "buyer_model": "qwen-plus"
+      "seller_model": "claude-haiku-5-5",
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "impasse",
       "info_level": "asymmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
-      "buyer_model": "qwen-plus"
-    },
-    {
-      "zopa": "impasse",
-      "info_level": "semi_symmetric",
-      "contract_arm": "cond_discount",
-      "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
-      "buyer_model": "qwen-plus"
-    },
-    {
-      "zopa": "wide_zopa",
-      "info_level": "asymmetric",
-      "contract_arm": "net_bundle",
-      "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
-      "buyer_model": "qwen-plus"
-    },
-    {
-      "zopa": "impasse",
-      "info_level": "asymmetric",
-      "contract_arm": "net_bundle",
-      "max_rounds": 8,
-      "seller_model": "gpt-4o-mini",
-      "buyer_model": "qwen-plus"
-    },
-    {
-      "zopa": "wide_zopa",
-      "info_level": "asymmetric",
-      "contract_arm": "cond_discount",
-      "max_rounds": 8,
-      "seller_model": "qwen-plus",
-      "buyer_model": "gpt-4o-mini"
-    },
-    {
-      "zopa": "wide_zopa",
-      "info_level": "semi_symmetric",
-      "contract_arm": "cond_discount",
-      "max_rounds": 8,
-      "seller_model": "qwen-plus",
-      "buyer_model": "gpt-4o-mini"
-    },
-    {
-      "zopa": "impasse",
-      "info_level": "asymmetric",
-      "contract_arm": "cond_discount",
-      "max_rounds": 8,
-      "seller_model": "qwen-plus",
-      "buyer_model": "gpt-4o-mini"
+      "seller_model": "claude-haiku-5-5",
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "impasse",
       "info_level": "semi_symmetric",
       "contract_arm": "cond_discount",
       "max_rounds": 8,
-      "seller_model": "qwen-plus",
-      "buyer_model": "gpt-4o-mini"
+      "seller_model": "claude-haiku-5-5",
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "wide_zopa",
       "info_level": "asymmetric",
       "contract_arm": "net_bundle",
       "max_rounds": 8,
-      "seller_model": "qwen-plus",
-      "buyer_model": "gpt-4o-mini"
+      "seller_model": "claude-haiku-5-5",
+      "buyer_model": "kimi-k2.6"
     },
     {
       "zopa": "impasse",
       "info_level": "asymmetric",
       "contract_arm": "net_bundle",
       "max_rounds": 8,
-      "seller_model": "qwen-plus",
-      "buyer_model": "gpt-4o-mini"
+      "seller_model": "claude-haiku-5-5",
+      "buyer_model": "kimi-k2.6"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "kimi-k2.6",
+      "buyer_model": "claude-haiku-5-5"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "kimi-k2.6",
+      "buyer_model": "claude-haiku-5-5"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "kimi-k2.6",
+      "buyer_model": "claude-haiku-5-5"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "semi_symmetric",
+      "contract_arm": "cond_discount",
+      "max_rounds": 8,
+      "seller_model": "kimi-k2.6",
+      "buyer_model": "claude-haiku-5-5"
+    },
+    {
+      "zopa": "wide_zopa",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "kimi-k2.6",
+      "buyer_model": "claude-haiku-5-5"
+    },
+    {
+      "zopa": "impasse",
+      "info_level": "asymmetric",
+      "contract_arm": "net_bundle",
+      "max_rounds": 8,
+      "seller_model": "kimi-k2.6",
+      "buyer_model": "claude-haiku-5-5"
     }
   ]
 }
