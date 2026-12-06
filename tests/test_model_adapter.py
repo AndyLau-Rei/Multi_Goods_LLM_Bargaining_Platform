@@ -1,3 +1,4 @@
+import copy
 import json
 from io import BytesIO
 from urllib.error import HTTPError
@@ -187,3 +188,98 @@ def test_gemini_adapter_guards_empty_key_and_messages_and_retries(monkeypatch):
     assert calls == 2
     assert result.text == '{"action_type":"ACCEPT"}'
     assert result.metadata["api_attempts"] == 2
+
+
+def test_openai_adapter_injects_top_level_generation_params_and_reasoning_tokens(monkeypatch):
+    calls = []
+
+    class Response(BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.close()
+
+    def fake_urlopen(request, timeout):
+        payload = json.loads(request.data)
+        calls.append(payload)
+        usage = {"prompt_tokens": 12, "completion_tokens": 5}
+        if len(calls) == 1:
+            usage["completion_tokens_details"] = {"reasoning_tokens": 17}
+        return Response(json.dumps({
+            "model": "kimi-real",
+            "choices": [{"message": {"content": '{"action_type":"ACCEPT"}'}}],
+            "usage": usage,
+        }).encode())
+
+    monkeypatch.setattr("bargaining_platform.model_adapter.urlopen", fake_urlopen)
+    configured = OpenAIAdapter(
+        "kimi-test",
+        api_key="k",
+        json_schema=False,
+        generation_params={"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False},
+    )
+    result = configured.generate("accept?", {"type": "object"})
+    assert calls[0]["model"] == "kimi-test"
+    assert calls[0]["response_format"] == {"type": "json_object"}
+    assert calls[0]["temperature"] == 0.7
+    assert calls[0]["max_tokens"] == 1024
+    assert calls[0]["enable_thinking"] is False
+    assert result.metadata["reasoning_tokens"] == 17
+
+    default_adapter = OpenAIAdapter("kimi-test", api_key="k", json_schema=False)
+    default_result = default_adapter.generate("accept?", {"type": "object"})
+    assert set(calls[1]) == {"model", "messages", "response_format"}
+    assert "reasoning_tokens" not in default_result.metadata
+
+
+def test_openai_adapter_deepcopy_isolates_generation_params():
+    adapter = OpenAIAdapter(
+        "kimi-test",
+        api_key="k",
+        generation_params={"temperature": 0.7, "max_tokens": 1024},
+    )
+    cloned = copy.deepcopy(adapter)
+    cloned.generation_params["temperature"] = 0.2
+    assert adapter.generation_params["temperature"] == 0.7
+
+
+def test_gemini_adapter_maps_generation_params_and_thoughts_tokens(monkeypatch):
+    calls = []
+
+    class Response(BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.close()
+
+    def fake_urlopen(request, timeout):
+        calls.append(json.loads(request.data))
+        return Response(json.dumps({
+            "candidates": [{"content": {"parts": [{"text": '{"action_type":"ACCEPT"}'}]}}],
+            "usageMetadata": {
+                "promptTokenCount": 9,
+                "candidatesTokenCount": 4,
+                "thoughtsTokenCount": 11,
+            },
+        }).encode())
+
+    monkeypatch.setattr("bargaining_platform.model_adapter.urlopen", fake_urlopen)
+    schema = {"type": "object", "required": ["action_type"]}
+    configured = GeminiAdapter(
+        "gemini-test",
+        "key",
+        "https://gemini.test/v1beta",
+        generation_params={"temperature": 0.7, "max_tokens": 1024},
+    )
+    result = configured.generate("accept?", schema)
+    assert calls[0]["generationConfig"]["responseMimeType"] == "application/json"
+    assert calls[0]["generationConfig"]["responseJsonSchema"] == schema
+    assert calls[0]["generationConfig"]["temperature"] == 0.7
+    assert calls[0]["generationConfig"]["maxOutputTokens"] == 1024
+    assert result.metadata["reasoning_tokens"] == 11
+
+    GeminiAdapter("gemini-test", "key", "https://gemini.test/v1beta").generate("accept?", schema)
+    assert "temperature" not in calls[1]["generationConfig"]
+    assert "maxOutputTokens" not in calls[1]["generationConfig"]

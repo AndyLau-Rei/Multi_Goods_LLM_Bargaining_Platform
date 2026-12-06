@@ -7,6 +7,7 @@ import os
 import time
 from abc import ABC, abstractmethod
 from collections import deque
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -76,6 +77,7 @@ class OpenAIAdapter(BaseLLMAdapter):
         timeout: float = 30.0,
         max_api_retries: int = 3,
         backoff_seconds: float = 0.5,
+        generation_params: Mapping[str, Any] | None = None,
     ):
         if max_api_retries < 0:
             raise ValueError("max_api_retries must be non-negative")
@@ -87,6 +89,7 @@ class OpenAIAdapter(BaseLLMAdapter):
         self.timeout = timeout
         self.max_api_retries = max_api_retries
         self.backoff_seconds = backoff_seconds
+        self.generation_params: dict[str, Any] = _clean_generation_params(generation_params)
 
     def generate(self, prompt: str | list[dict[str, str]], action_schema: dict) -> GenerationResult:
         if not self.api_key:
@@ -110,6 +113,9 @@ class OpenAIAdapter(BaseLLMAdapter):
                 else {"type": "json_object"}
             ),
         }
+        for key, value in self.generation_params.items():
+            if value is not None and key not in {"model", "messages", "response_format"}:
+                payload[key] = value
         started = time.perf_counter()
         response, api_attempts = _call_with_retry(
             lambda: self._request_json(payload),
@@ -125,6 +131,11 @@ class OpenAIAdapter(BaseLLMAdapter):
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
         )
+        details = usage.get("completion_tokens_details")
+        if isinstance(details, dict):
+            reasoning_tokens = details.get("reasoning_tokens")
+            if isinstance(reasoning_tokens, int) and not isinstance(reasoning_tokens, bool):
+                metadata["reasoning_tokens"] = reasoning_tokens
         metadata["api_attempts"] = api_attempts
         return GenerationResult(text=text, metadata=metadata)
 
@@ -153,6 +164,7 @@ class GeminiAdapter(BaseLLMAdapter):
         *,
         max_api_retries: int = 3,
         backoff_seconds: float = 0.5,
+        generation_params: Mapping[str, Any] | None = None,
     ):
         if max_api_retries < 0:
             raise ValueError("max_api_retries must be non-negative")
@@ -162,6 +174,7 @@ class GeminiAdapter(BaseLLMAdapter):
         self.timeout = timeout
         self.max_api_retries = max_api_retries
         self.backoff_seconds = backoff_seconds
+        self.generation_params: dict[str, Any] = _clean_generation_params(generation_params)
 
     def generate(self, prompt: str | list[dict[str, str]], action_schema: dict) -> GenerationResult:
         if not self.api_key:
@@ -173,6 +186,14 @@ class GeminiAdapter(BaseLLMAdapter):
         if not messages:
             raise AdapterError(f"gemini model '{self.model}' prompt cannot be empty")
         endpoint = f"{self.base_url}/models/{self.model}:generateContent"
+        generation_config: dict[str, Any] = {
+            "responseMimeType": "application/json",
+            "responseJsonSchema": action_schema,
+        }
+        if "temperature" in self.generation_params and self.generation_params["temperature"] is not None:
+            generation_config["temperature"] = self.generation_params["temperature"]
+        if "max_tokens" in self.generation_params and self.generation_params["max_tokens"] is not None:
+            generation_config["maxOutputTokens"] = self.generation_params["max_tokens"]
         payload = {
             "contents": [
                 {
@@ -182,10 +203,7 @@ class GeminiAdapter(BaseLLMAdapter):
                 for message in messages
                 if message["role"] != "system"
             ],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "responseJsonSchema": action_schema,
-            },
+            "generationConfig": generation_config,
         }
         if messages[0]["role"] == "system":
             payload["systemInstruction"] = {"parts": [{"text": messages[0]["content"]}]}
@@ -220,8 +238,17 @@ class GeminiAdapter(BaseLLMAdapter):
             prompt_tokens=usage.get("promptTokenCount"),
             completion_tokens=usage.get("candidatesTokenCount"),
         )
+        thoughts_tokens = usage.get("thoughtsTokenCount")
+        if isinstance(thoughts_tokens, int) and not isinstance(thoughts_tokens, bool):
+            metadata["reasoning_tokens"] = thoughts_tokens
         metadata["api_attempts"] = api_attempts
         return GenerationResult(text, metadata)
+
+
+def _clean_generation_params(generation_params: Mapping[str, Any] | None) -> dict[str, Any]:
+    if generation_params is None:
+        return {}
+    return {key: value for key, value in generation_params.items() if value is not None}
 
 
 def _open_json(request: Request, timeout: float) -> dict:

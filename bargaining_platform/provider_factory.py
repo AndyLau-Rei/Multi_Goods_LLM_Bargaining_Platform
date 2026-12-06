@@ -161,7 +161,12 @@ def create_role_adapters(
     for role, model in models.items():
         base_url = model.get("base_url")
         if model["provider"] == "gemini":
-            adapters[role] = GeminiAdapter(model["model_id"], keys[role], base_url)
+            adapters[role] = GeminiAdapter(
+                model["model_id"],
+                keys[role],
+                base_url,
+                generation_params=effective_by_role[role],
+            )
         else:
             adapters[role] = OpenAIAdapter(
                 model["model_id"],
@@ -169,7 +174,6 @@ def create_role_adapters(
                 endpoint=f"{base_url.rstrip('/')}/chat/completions",
                 provider=model["provider"],
                 json_schema=model.get("json_schema", False),
+                generation_params=effective_by_role[role],
             )
-        # shortcut: attached post-init until Step 2 wires generation_params into adapter.__init__ and payload
-        adapters[role].generation_params = dict(effective_by_role[role])
     return adapters, model_config
