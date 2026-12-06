@@ -77,3 +77,16 @@ python -m research.exp_framework.batch_runner --config research/configs/stage2_f
 - `stage2_full_54.json` (`216` cells × `20` reps = `4,320` runs -> `research/runs/stage2_main_v2.db`) and `stage2_crossplay.json` (`72` cells across 12 directed pairs × `20` reps = `1,440` runs -> `research/runs/stage2_crossplay_v2.db`) lock shared hyperparameters `temperature=0.7`, `max_tokens=1024`, `enable_thinking=false` (SHA-256 locked in `stage2_freeze_manifest.json` `stage2-v7`).
 - `batch_runner.py` includes non-empty `generation_params` in `cell_condition_id` for resume isolation, probes models with matching `generation_params`, and `runner_ext.py` logs `reasoning_tokens` in event metadata.
 - All `39` tests in `research/tests/` pass after the roster and hyperparameter update.
+
+## Stage 2A self-play completion summary (Milestone 3)
+
+- Full matrix coverage: `4,320 / 4,320` slots across `216` cells (`4` models × `54` cells × `20` reps) have valid runs in `research/runs/stage2_main_v2.db` (`4,351` total rows including `31` isolated `ERROR` rows from initial attempts).
+- Audit seals: `4,320 / 4,320` valid runs passed `replay_run` (0 divergences), `max |NPB - (0.5 - buyer_share)| = 0.00e+00`, `0 / 480` agreements in the `R0` infeasible group (`impasse x single_only`), and `0` non-zero `reasoning_tokens` across all `64,046` `ACTION_ATTEMPT` events.
+- Feasible-subset deal rates (`N = 960` per model): `Qwen3.8-flash` `0.568` (mean GFT `319.7`), `claude-haiku-5-5` `0.440` (`306.2`), `deepseek-flash` `0.369` (`317.9`), `gpt-5.4-nano` `0.085` (`313.7`).
+- Full English reports and CSV tables: `research/reports/stage2_selfplay_full/` (`report.md`, `diagnostics_report.md`, `stage2_selfplay_hypothesis_report.md`).
+
+## Milestone 4 next step (Stage 2B cross-provider play)
+
+```powershell
+python -m research.exp_framework.batch_runner --config research/configs/stage2_crossplay.json --max-workers 4 --rate-limit-delay 0.2 --max-consecutive-errors 15
+```

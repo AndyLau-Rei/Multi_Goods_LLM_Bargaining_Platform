@@ -155,3 +155,33 @@ def test_generate_report_guardrails_and_outputs(tmp_path):
     if has_mpl:
         figs = list((out_dir / "figures").glob("*.png"))
         assert any(f.name == "agreement_ci.png" for f in figs)
+
+
+def test_render_split_figures_clamps_floating_point_ci_rounding(tmp_path):
+    """Ensure wilson_interval(0, 22) floating-point rounding never triggers negative yerr."""
+    from research.exp_framework.analysis import render_split_figures
+
+    db_path = tmp_path / "zero_22.db"
+    out_dir = tmp_path / "figs_out"
+    wide = load_research_scenario("wide_zopa_multi")
+    offer = json.dumps({
+        "action_type": "PROPOSE",
+        "proposal": {
+            "terms": [{"type": "purchase", "item_id": "A", "quantity": 3, "unit_price": 110, "unit": "piece"}],
+            "conditions": [],
+            "decision_summary": "offer",
+        },
+    })
+    walk = json.dumps({"action_type": "WALK_AWAY", "proposal": None})
+    for idx in range(22):
+        run_experiment_negotiation(
+            wide,
+            {"seller": MockLLMAdapter([offer]), "buyer": MockLLMAdapter([walk])},
+            info_level="asymmetric",
+            contract_arm="net_bundle",
+            run_id=f"r-{idx:02d}",
+            db_path=db_path,
+        )
+    result = render_split_figures(db_path, out_dir)
+    assert isinstance(result, dict)
+    assert "produced" in result and "skipped" in result

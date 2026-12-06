@@ -88,6 +88,16 @@ def create_provider_role_adapters(
         role_keys=resolved_keys,
         generation_params=generation_params,
     )
+    if generation_params and generation_params.get("enable_thinking") is False:
+        for role, model in models.items():
+            # DeepSeek's deepseek-flash endpoint enables reasoning by default and ignores
+            # enable_thinking=false, requiring {"thinking": {"type": "disabled"}} instead.
+            if model.get("provider") == "deepseek" and hasattr(adapters[role], "generation_params"):
+                adapters[role].generation_params.pop("enable_thinking", None)
+                adapters[role].generation_params["thinking"] = {"type": "disabled"}
+                role_gp = model_config["roles"][role].setdefault("generation_params", {})
+                role_gp.pop("enable_thinking", None)
+                role_gp["thinking"] = {"type": "disabled"}
     for adapter in adapters.values():
         if hasattr(adapter, "timeout"):
             adapter.timeout = float(timeout)

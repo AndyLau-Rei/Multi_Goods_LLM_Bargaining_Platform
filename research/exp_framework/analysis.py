@@ -372,8 +372,8 @@ def render_split_figures(
         import matplotlib
         matplotlib.use("Agg")
         from matplotlib.figure import Figure
+        import bargaining_platform.figures as figures_mod
         from bargaining_platform.context import load_context
-        from bargaining_platform.figures import figure_specs
         from bargaining_platform.reporting import build_dataset
     except ImportError as exc:
         return {"produced": [], "skipped": [{"id": "*", "reason": f"matplotlib unavailable: {exc}"}]}
@@ -389,41 +389,64 @@ def render_split_figures(
     skipped: list[dict[str, str]] = []
     slices = _slice_groups(dataset, max_groups=max_groups)
 
-    for spec in figure_specs(dataset):
-        if spec.id not in _GROUP_FIGURE_IDS:
-            if not spec.requires(dataset):
-                skipped.append({"id": spec.id, "reason": spec.reason(dataset)})
-                continue
-            fig = Figure(figsize=(7.5, 4.2), dpi=150)
-            ax = fig.add_subplot(111)
-            spec.draw(dataset, ax)
-            fig.tight_layout()
-            path = fig_dir / f"{spec.id}.png"
-            fig.savefig(path, bbox_inches="tight")
-            fig.clear()
-            produced.append({"id": spec.id, "path": str(path)})
-            continue
+    orig_wilson = figures_mod.wilson_interval
+    orig_normal = figures_mod.normal_ci
 
-        for slug, title_suffix, sub_groups in slices:
-            sub_runs = [r for g in sub_groups for r in g["runs"]]
-            sub_ds = {**dataset, "groups": sub_groups, "runs": sub_runs}
-            if not spec.requires(sub_ds):
-                skipped.append({"id": f"{spec.id}__{slug}" if slug else spec.id, "reason": spec.reason(sub_ds)})
+    def _safe_wilson(successes: int, total: int, z: float = 1.96):
+        low, high = orig_wilson(successes, total, z=z)
+        if total <= 0 or low is None or high is None:
+            return low, high
+        rate = successes / total
+        return min(rate, max(0.0, low)), max(rate, min(1.0, high))
+
+    def _safe_normal(values: list[float]):
+        interval = orig_normal(values)
+        if interval is None or not values:
+            return interval
+        mean = sum(values) / len(values)
+        return min(mean, interval[0]), max(mean, interval[1])
+
+    figures_mod.wilson_interval = _safe_wilson
+    figures_mod.normal_ci = _safe_normal
+    try:
+        for spec in figures_mod.figure_specs(dataset):
+            if spec.id not in _GROUP_FIGURE_IDS:
+                if not spec.requires(dataset):
+                    skipped.append({"id": spec.id, "reason": spec.reason(dataset)})
+                    continue
+                fig = Figure(figsize=(7.5, 4.2), dpi=150)
+                ax = fig.add_subplot(111)
+                spec.draw(dataset, ax)
+                fig.tight_layout()
+                path = fig_dir / f"{spec.id}.png"
+                fig.savefig(path, bbox_inches="tight")
+                fig.clear()
+                produced.append({"id": spec.id, "path": str(path)})
                 continue
-            width = 9.0 if spec.id == "round_trace" else max(7.5, len(sub_groups) * 0.85)
-            fig = Figure(figsize=(width, 4.5), dpi=150)
-            ax = fig.add_subplot(111)
-            spec.draw(sub_ds, ax)
-            if title_suffix:
-                ax.set_title(f"{ax.get_title()} ({title_suffix})")
-            if spec.id == "round_trace":
-                ax.legend(fontsize=6.5, frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1.0))
-            fig.tight_layout()
-            fname = f"{spec.id}__{slug}.png" if slug else f"{spec.id}.png"
-            path = fig_dir / fname
-            fig.savefig(path, bbox_inches="tight")
-            fig.clear()
-            produced.append({"id": fname[:-4], "path": str(path)})
+
+            for slug, title_suffix, sub_groups in slices:
+                sub_runs = [r for g in sub_groups for r in g["runs"]]
+                sub_ds = {**dataset, "groups": sub_groups, "runs": sub_runs}
+                if not spec.requires(sub_ds):
+                    skipped.append({"id": f"{spec.id}__{slug}" if slug else spec.id, "reason": spec.reason(sub_ds)})
+                    continue
+                width = 9.0 if spec.id == "round_trace" else max(7.5, len(sub_groups) * 0.85)
+                fig = Figure(figsize=(width, 4.5), dpi=150)
+                ax = fig.add_subplot(111)
+                spec.draw(sub_ds, ax)
+                if title_suffix:
+                    ax.set_title(f"{ax.get_title()} ({title_suffix})")
+                if spec.id == "round_trace":
+                    ax.legend(fontsize=6.5, frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1.0))
+                fig.tight_layout()
+                fname = f"{spec.id}__{slug}.png" if slug else f"{spec.id}.png"
+                path = fig_dir / fname
+                fig.savefig(path, bbox_inches="tight")
+                fig.clear()
+                produced.append({"id": fname[:-4], "path": str(path)})
+    finally:
+        figures_mod.wilson_interval = orig_wilson
+        figures_mod.normal_ci = orig_normal
 
     return {"produced": produced, "skipped": skipped}
 

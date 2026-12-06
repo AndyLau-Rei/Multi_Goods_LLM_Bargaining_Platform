@@ -94,6 +94,7 @@ def test_create_provider_role_adapters_forwards_generation_params_and_validates_
     assert adapters["buyer"].generation_params == {
         "temperature": 0.7,
         "max_tokens": 1024,
+        "thinking": {"type": "disabled"},
     }
     assert model_config["generation_params"] == params
     assert model_config["roles"]["seller"]["generation_params"] == {
@@ -104,6 +105,7 @@ def test_create_provider_role_adapters_forwards_generation_params_and_validates_
     assert model_config["roles"]["buyer"]["generation_params"] == {
         "temperature": 0.7,
         "max_tokens": 1024,
+        "thinking": {"type": "disabled"},
     }
 
     with pytest.raises(ValueError, match="^UNSUPPORTED_THINKING_MODE$"):
@@ -162,4 +164,5 @@ def test_write_health_report_includes_generation_params(tmp_path: Path, monkeypa
     assert by_alias["deepseek-flash"]["generation_params"] == {
         "max_tokens": 1024,
         "temperature": 0.7,
+        "thinking": {"type": "disabled"},
     }
