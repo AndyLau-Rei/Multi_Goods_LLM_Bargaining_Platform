@@ -18,7 +18,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from .experiments import condition_id_for
+from .experiments import _merge_generation_params, condition_id_for
 from .metrics import _fraction, max_feasible_surplus
 from .provider_factory import resolve_models
 from .storage import DEFAULT_DB_PATH, _create_schema
@@ -142,6 +142,12 @@ def load_experiment_configs(paths: list[Path]) -> dict[str, ConditionInfo]:
                 condition["seller_model"] = seller
             if buyer is not None:
                 condition["buyer_model"] = buyer
+            generation_params = _merge_generation_params(
+                data.get("generation_params"), variation.get("generation_params")
+            )
+            condition.pop("generation_params", None)
+            if generation_params:
+                condition["generation_params"] = generation_params
             condition_id = condition_id_for(condition, namespace)
             condition_map[condition_id] = ConditionInfo(
                 condition_id=condition_id,
@@ -263,6 +269,18 @@ def discover_factors(runs: list[RunContext]) -> list[Factor]:
             groups.setdefault(label, []).append(run.run_id)
         if len(groups) >= 2:
             factors[f"{role}_prompt"] = _factor(f"{role}_prompt", "prompt", groups)
+
+    for key in ("temperature", "max_tokens", "enable_thinking"):
+        groups = {}
+        for run in runs:
+            params = run.model_config.get("generation_params")
+            value = params.get(key) if isinstance(params, dict) else None
+            label = "default" if value is None else _value_label(value)
+            groups.setdefault(label, []).append(run.run_id)
+        if len(groups) >= 2:
+            factors[f"generation_params.{key}"] = _factor(
+                f"generation_params.{key}", "hyperparameter", groups
+            )
     return sorted(factors.values(), key=lambda factor: (factor.kind, factor.path))
 
 

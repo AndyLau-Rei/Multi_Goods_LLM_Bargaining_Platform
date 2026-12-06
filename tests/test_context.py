@@ -223,3 +223,64 @@ def test_prompt_variants_group_by_version_and_degrade_to_unknown():
     assert len(unknown) == 1
     assert unknown[0]["template_known"] is False
     assert unknown[0]["diff_summary"] == "no prompt text persisted"
+
+
+def test_load_experiment_configs_matches_runner_condition_ids_with_generation_params(tmp_path):
+    config = {
+        "repetitions": 1,
+        "scenario_path": "scenarios/shop_bundle.json",
+        "generation_params": {"temperature": 1.0, "max_tokens": 1024},
+        "variations": [
+            {"private_profiles": {"buyer": {"budget": 450}}},
+            {"private_profiles": {"buyer": {"budget": 500}}, "generation_params": {"temperature": 0.7, "enable_thinking": False}},
+        ],
+    }
+    path = tmp_path / "experiment_hp.json"
+    path.write_text(json.dumps(config), encoding="utf-8")
+
+    condition_map = load_experiment_configs([path])
+    models, _ = resolve_models(None, None)
+
+    var1 = {
+        "private_profiles": {"buyer": {"budget": 450}},
+        "seller_model": models["seller"]["alias"],
+        "buyer_model": models["buyer"]["alias"],
+        "generation_params": {"temperature": 1.0, "max_tokens": 1024},
+    }
+    var2 = {
+        "private_profiles": {"buyer": {"budget": 500}},
+        "seller_model": models["seller"]["alias"],
+        "buyer_model": models["buyer"]["alias"],
+        "generation_params": {"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False},
+    }
+    assert condition_id_for(var1, "experiment_hp") in condition_map
+    assert condition_id_for(var2, "experiment_hp") in condition_map
+
+
+def test_discover_factors_includes_varying_hyperparameters():
+    r1 = _run("r1", _scenario())
+    r1.model_config = {"generation_params": {"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False}}
+    r2 = _run("r2", _scenario())
+    r2.model_config = {"generation_params": {"temperature": 1.0, "max_tokens": 1024, "enable_thinking": True}}
+    r3 = _run("r3", _scenario())
+    r3.model_config = {}
+
+    factors = {factor.path: factor for factor in discover_factors([r1, r2])}
+    temp = factors["generation_params.temperature"]
+    assert temp.kind == "hyperparameter"
+    assert temp.values == ["0.7", "1.0"]
+    assert temp.numeric_values == [0.7, 1.0]
+    assert temp.comparable is True
+
+    thinking = factors["generation_params.enable_thinking"]
+    assert thinking.kind == "hyperparameter"
+    assert thinking.values == ["false", "true"]
+    assert thinking.comparable is True
+
+    # max_tokens is identical across r1 and r2, so it is omitted.
+    assert "generation_params.max_tokens" not in factors
+
+    # Mixing unset ("default") with numeric keeps numeric_values as None.
+    mixed = {factor.path: factor for factor in discover_factors([r1, r3])}
+    assert mixed["generation_params.temperature"].values == ["0.7", "default"]
+    assert mixed["generation_params.temperature"].numeric_values is None

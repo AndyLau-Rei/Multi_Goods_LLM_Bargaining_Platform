@@ -9,11 +9,41 @@ from pathlib import Path
 
 from .experiments import ExperimentRunner, compare_experiment_configs
 from .metrics import calculate_metrics, format_failure_report, generate_failure_report
-from .provider_factory import create_role_adapters, resolve_models
+from .provider_factory import create_role_adapters, normalize_generation_params, resolve_models
 from .reporting import generate_report
 from .runner import run_llm_negotiation
 from .scenario import load_scenario
 from .storage import Event, export_run_to_jsonl, load_run_from_sqlite, replay_run
+
+
+def _add_generation_param_args(subparser: argparse.ArgumentParser) -> None:
+    subparser.add_argument(
+        "--temperature", type=float, default=None,
+        help="Shared sampling temperature (0.0-2.0).",
+    )
+    subparser.add_argument(
+        "--max-tokens", type=int, default=None,
+        help="Shared max output tokens (1-32768).",
+    )
+    thinking = subparser.add_mutually_exclusive_group()
+    thinking.add_argument(
+        "--enable-thinking", dest="enable_thinking", action="store_true", default=None,
+        help="Enable thinking mode on supported models.",
+    )
+    thinking.add_argument(
+        "--disable-thinking", dest="enable_thinking", action="store_false",
+        default=argparse.SUPPRESS,
+        help="Disable thinking mode on supported models.",
+    )
+
+
+def _generation_params_from_args(args: argparse.Namespace) -> dict:
+    raw = {
+        "temperature": getattr(args, "temperature", None),
+        "max_tokens": getattr(args, "max_tokens", None),
+        "enable_thinking": getattr(args, "enable_thinking", None),
+    }
+    return normalize_generation_params(raw)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -33,6 +63,7 @@ def _parser() -> argparse.ArgumentParser:
         "--db-path", default=None,
         help="SQLite output path (default: results/runs.db).",
     )
+    _add_generation_param_args(run)
 
     check = commands.add_parser(
         "check-scenario", help="Validate a scenario JSON file without running a negotiation."
@@ -46,6 +77,7 @@ def _parser() -> argparse.ArgumentParser:
     experiment.add_argument("--buyer-prompt", help="Optional buyer prompt template path.")
     experiment.add_argument("--seller-model", help="Seller model whitelist alias for LLM runs.")
     experiment.add_argument("--buyer-model", help="Buyer model whitelist alias for LLM runs.")
+    _add_generation_param_args(experiment)
 
     compare = commands.add_parser(
         "compare", help="Run and compare two single-condition experiments."
@@ -116,8 +148,14 @@ def _parser() -> argparse.ArgumentParser:
 
 def _run(args: argparse.Namespace) -> int:
     scenario = load_scenario(args.scenario)
+    generation_params = _generation_params_from_args(args)
     models, registry_version = resolve_models(args.seller_model, args.buyer_model)
-    adapters, model_config = create_role_adapters(models, registry_version)
+    if generation_params:
+        adapters, model_config = create_role_adapters(
+            models, registry_version, generation_params=generation_params
+        )
+    else:
+        adapters, model_config = create_role_adapters(models, registry_version)
     engine = run_llm_negotiation(
         scenario,
         adapters,
@@ -155,14 +193,17 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0
         if args.command == "experiment":
-            runner = ExperimentRunner(
-                args.config,
-                db_path=database,
-                seller_prompt_path=args.seller_prompt,
-                buyer_prompt_path=args.buyer_prompt,
-                seller_model=args.seller_model,
-                buyer_model=args.buyer_model,
-            )
+            generation_params = _generation_params_from_args(args)
+            runner_kwargs = {
+                "db_path": database,
+                "seller_prompt_path": args.seller_prompt,
+                "buyer_prompt_path": args.buyer_prompt,
+                "seller_model": args.seller_model,
+                "buyer_model": args.buyer_model,
+            }
+            if generation_params:
+                runner_kwargs["generation_params"] = generation_params
+            runner = ExperimentRunner(args.config, **runner_kwargs)
             results = runner.run()
             print(f"Completed {len(results)} experiment runs")
             return 0

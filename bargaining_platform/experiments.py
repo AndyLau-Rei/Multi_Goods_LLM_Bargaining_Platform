@@ -5,13 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from .models import validate_scenario
-from .provider_factory import create_role_adapters, resolve_models
+from .provider_factory import create_role_adapters, normalize_generation_params, resolve_models
 from .runner import run_llm_negotiation
 from .scenario import load_scenario
 from .storage import DEFAULT_DB_PATH
@@ -35,6 +36,21 @@ def condition_id_for(variation: dict[str, Any], namespace: str | None = None) ->
     return f"condition-{hashlib.sha256(encoded.encode('utf-8')).hexdigest()[:16]}"
 
 
+def _merge_generation_params(*sources: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Validate and merge hyperparameter mappings in precedence order; None clears a key."""
+    merged: dict[str, Any] = {}
+    for source in sources:
+        if source is None:
+            continue
+        validated = normalize_generation_params(source)
+        for key, value in source.items():
+            if value is None:
+                merged.pop(key, None)
+            else:
+                merged[key] = validated[key]
+    return merged
+
+
 class ExperimentRunner:
     """Expand configured variations into sequential, persisted negotiation runs."""
 
@@ -48,6 +64,7 @@ class ExperimentRunner:
         buyer_prompt_path: str | Path | None = None,
         seller_model: str | None = None,
         buyer_model: str | None = None,
+        generation_params: Mapping[str, Any] | None = None,
     ):
         self.config_path = Path(config) if isinstance(config, (str, Path)) else None
         if self.config_path is not None:
@@ -71,6 +88,13 @@ class ExperimentRunner:
         self.buyer_prompt_path = buyer_prompt_path
         self.seller_model = seller_model
         self.buyer_model = buyer_model
+        if "generation_params" in self.config and self.config["generation_params"] is not None:
+            normalize_generation_params(self.config["generation_params"])
+        if generation_params is not None:
+            normalize_generation_params(generation_params)
+            self.generation_params: dict[str, Any] | None = dict(generation_params)
+        else:
+            self.generation_params = None
         self.condition_namespace = condition_namespace or self.config.get("condition_namespace")
         if self.condition_namespace is None and self.config_path is not None:
             self.condition_namespace = self.config_path.stem
@@ -110,17 +134,30 @@ class ExperimentRunner:
             }
             if prompts:
                 condition["prompts"] = prompts
+            generation_params = _merge_generation_params(
+                self.config.get("generation_params"),
+                variation.get("generation_params"),
+                self.generation_params,
+            )
+            condition.pop("generation_params", None)
+            if generation_params:
+                condition["generation_params"] = generation_params
             condition_id = condition_id_for(condition, self.condition_namespace)
             scenario = deepcopy(base_scenario)
             overrides = {
                 key: value for key, value in variation.items()
-                if key not in {"seller_model", "buyer_model"}
+                if key not in {"seller_model", "buyer_model", "generation_params"}
             }
             _deep_merge(scenario, overrides)
             validate_scenario(scenario)
             for repetition in range(1, self.config["repetitions"] + 1):
                 run_id = f"{condition_id}-rep-{repetition}-{uuid.uuid4().hex[:8]}"
-                adapters, model_config = create_role_adapters(models, registry_version)
+                if generation_params:
+                    adapters, model_config = create_role_adapters(
+                        models, registry_version, generation_params=generation_params
+                    )
+                else:
+                    adapters, model_config = create_role_adapters(models, registry_version)
                 engine = run_llm_negotiation(
                     deepcopy(scenario),
                     adapters,
