@@ -2,7 +2,7 @@
   {
     "alias": "gpt-5.4-nano",
     "ok": true,
-    "latency_ms": 1281.76,
+    "latency_ms": 1203.38,
     "error": null,
     "generation_params": {
       "temperature": 0.7,
@@ -12,7 +12,7 @@
   {
     "alias": "claude-haiku-5-5",
     "ok": true,
-    "latency_ms": 2703.09,
+    "latency_ms": 3699.81,
     "error": null,
     "generation_params": {
       "temperature": 0.7,
@@ -20,9 +20,9 @@
     }
   },
   {
-    "alias": "glm-5.3-flash",
+    "alias": "Qwen3.8-flash",
     "ok": true,
-    "latency_ms": 4516.45,
+    "latency_ms": 1512.69,
     "error": null,
     "generation_params": {
       "temperature": 0.7,
@@ -33,7 +33,7 @@
   {
     "alias": "deepseek-flash",
     "ok": true,
-    "latency_ms": 732.22,
+    "latency_ms": 631.67,
     "error": null,
     "generation_params": {
       "temperature": 0.7,

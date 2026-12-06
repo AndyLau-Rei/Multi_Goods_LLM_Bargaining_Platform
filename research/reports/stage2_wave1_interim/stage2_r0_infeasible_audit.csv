@@ -1,0 +1,5 @@
+model_pair,n_runs,agreements,walk_aways,max_rounds_timeouts,failed_accepts,mean_rounds
+Qwen3.8-flash vs Qwen3.8-flash,60,0,58,1,0,7.916666666666667
+claude-haiku-5-5 vs claude-haiku-5-5,60,0,45,0,15,9.083333333333334
+deepseek-flash vs deepseek-flash,60,0,45,0,15,10.016666666666667
+gpt-5.4-nano vs gpt-5.4-nano,60,0,8,0,52,3.5

@@ -54,7 +54,7 @@ python -m research.exp_framework.diagnostics --db-path research/runs/stage1_pilo
 Probe Stage 2 providers and run the Stage 2 batch with frozen hyperparameters (`temperature=0.7`, `max_tokens=1024`, `enable_thinking=false`):
 
 ```powershell
-python -m research.exp_framework.health_check --models gpt-5.4-nano claude-haiku-5-5 glm-5.3-flash deepseek-flash --temperature 0.7 --max-tokens 1024 --disable-thinking --out research/reports/stage2_preflight
+python -m research.exp_framework.health_check --models gpt-5.4-nano claude-haiku-5-5 Qwen3.8-flash deepseek-flash --temperature 0.7 --max-tokens 1024 --disable-thinking --out research/reports/stage2_preflight
 python -m research.exp_framework.batch_runner --config research/configs/stage2_full_54.json --max-workers 4
 ```
 
@@ -71,9 +71,9 @@ python -m research.exp_framework.batch_runner --config research/configs/stage2_f
 - Go/No-Go decision and asset freeze: `impasse` under `symmetric` information reached `3 / 10` (`30%`) deals in `cond_discount` and `2 / 10` (`20%`) in `net_bundle` (all bundled), passing Gate 0 and triggering Branch A. Prompts, scenarios, and Stage 2 configs (stage2_full_54.json for `3,240` runs and stage2_crossplay.json for `720` runs) are locked by SHA-256 in stage2_freeze_manifest.json, with `28` tests passing.
 - Reports: stage1_pilot/report.md, diagnostics_report.md, and go_no_go_review.md.
 
-## Stage 2 frozen configuration (stage2-v6)
+## Stage 2 frozen configuration (stage2-v7)
 
-- Target models: `gpt-5.4-nano`, `claude-haiku-5-5`, `glm-5.3-flash`, `deepseek-flash`.
-- `stage2_full_54.json` (`216` cells × `20` reps = `4,320` runs -> `research/runs/stage2_main_v2.db`) and `stage2_crossplay.json` (`72` cells across 12 directed pairs × `20` reps = `1,440` runs -> `research/runs/stage2_crossplay_v2.db`) lock shared hyperparameters `temperature=0.7`, `max_tokens=1024`, `enable_thinking=false` (SHA-256 locked in `stage2_freeze_manifest.json` `stage2-v6`).
+- Target models: `gpt-5.4-nano`, `claude-haiku-5-5`, `Qwen3.8-flash`, `deepseek-flash`.
+- `stage2_full_54.json` (`216` cells × `20` reps = `4,320` runs -> `research/runs/stage2_main_v2.db`) and `stage2_crossplay.json` (`72` cells across 12 directed pairs × `20` reps = `1,440` runs -> `research/runs/stage2_crossplay_v2.db`) lock shared hyperparameters `temperature=0.7`, `max_tokens=1024`, `enable_thinking=false` (SHA-256 locked in `stage2_freeze_manifest.json` `stage2-v7`).
 - `batch_runner.py` includes non-empty `generation_params` in `cell_condition_id` for resume isolation, probes models with matching `generation_params`, and `runner_ext.py` logs `reasoning_tokens` in event metadata.
 - All `39` tests in `research/tests/` pass after the roster and hyperparameter update.

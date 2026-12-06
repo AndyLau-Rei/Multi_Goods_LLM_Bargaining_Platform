@@ -58,7 +58,7 @@ def test_stage2_configs_expansion_and_whitelisted_models():
 
     manifest = json.loads(Path("research/configs/stage2_freeze_manifest.json").read_text(encoding="utf-8"))
     expected_params = {"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False}
-    assert manifest["freeze_version"] == "stage2-v6"
+    assert manifest["freeze_version"] == "stage2-v7"
     assert manifest["frozen_generation_params"] == expected_params
     assert full_cfg["db_path"] == "research/runs/stage2_main_v2.db"
     assert cross_cfg["db_path"] == "research/runs/stage2_crossplay_v2.db"

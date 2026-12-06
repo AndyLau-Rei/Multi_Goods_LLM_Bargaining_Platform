@@ -1,5 +1,5 @@
 {
-  "freeze_version": "stage2-v6",
+  "freeze_version": "stage2-v7",
   "frozen_at": "2026-12-06",
   "gate_decision": {
     "gate0_status": "PASS",
@@ -85,14 +85,14 @@
   "stage2_configs": {
     "stage2_full_54": {
       "path": "research/configs/stage2_full_54.json",
-      "sha256": "19d38cf612b6af5cce0c915b501f43ebc86e7bb437f2e1121bcf13027bf98599",
+      "sha256": "acbb2ee5cfe59f450ebe27165e5be89d840932574177a7c3dd53fd8ec5f1537a",
       "cell_count": 216,
       "repetitions": 20,
       "total_runs": 4320
     },
     "stage2_crossplay": {
       "path": "research/configs/stage2_crossplay.json",
-      "sha256": "2ca55456e16a3d128075713543103093e468906d75c26b0c94878eeabaf30ecd",
+      "sha256": "78309ca789fa04ac3732dc72ed44857e8b93d36b6cb8a1483d5f424cec5c170c",
       "cell_count": 72,
       "repetitions": 20,
       "total_runs": 1440
@@ -101,7 +101,7 @@
   "stage2_target_models": [
     "gpt-5.4-nano",
     "claude-haiku-5-5",
-    "glm-5.3-flash",
+    "Qwen3.8-flash",
     "deepseek-flash"
   ],
   "frozen_generation_params": {

@@ -15,7 +15,7 @@
     "model_pairs": [
       ["gpt-5.4-nano", "gpt-5.4-nano"],
       ["claude-haiku-5-5", "claude-haiku-5-5"],
-      ["glm-5.3-flash", "glm-5.3-flash"],
+      ["Qwen3.8-flash", "Qwen3.8-flash"],
       ["deepseek-flash", "deepseek-flash"]
     ]
   }

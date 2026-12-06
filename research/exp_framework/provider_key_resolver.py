@@ -7,7 +7,7 @@ from typing import Any, Mapping
 
 from bargaining_platform.provider_factory import create_role_adapters, resolve_models
 
-DEFAULT_REQUEST_TIMEOUT = 180.0
+DEFAULT_REQUEST_TIMEOUT = 30.0
 
 PROVIDER_ENV_VARS: dict[str, tuple[str, ...]] = {
     "openai": ("OPENAI_API_KEY",),
