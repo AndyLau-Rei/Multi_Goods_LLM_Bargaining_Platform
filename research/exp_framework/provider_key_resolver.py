@@ -71,6 +71,7 @@ def create_provider_role_adapters(
     role_keys: Mapping[str, str | None] | None = None,
     env: Mapping[str, str] | None = None,
     timeout: float = DEFAULT_REQUEST_TIMEOUT,
+    generation_params: Mapping[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Resolve model aliases and build role adapters with provider-specific keys and timeout."""
     if timeout <= 0:
@@ -81,7 +82,11 @@ def create_provider_role_adapters(
     )
     # Pass shared_key="" so provider_factory does not fall back to host os.getenv("LLM_API_KEY").
     adapters, model_config = create_role_adapters(
-        models, registry_version, shared_key="", role_keys=resolved_keys
+        models,
+        registry_version,
+        shared_key="",
+        role_keys=resolved_keys,
+        generation_params=generation_params,
     )
     for adapter in adapters.values():
         if hasattr(adapter, "timeout"):

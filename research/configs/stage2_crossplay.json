@@ -1,7 +1,12 @@
 {
   "namespace": "stage2_crossplay",
   "repetitions": 20,
-  "db_path": "research/runs/stage2_crossplay.db",
+  "db_path": "research/runs/stage2_crossplay_v2.db",
+  "generation_params": {
+    "temperature": 0.7,
+    "max_tokens": 1024,
+    "enable_thinking": false
+  },
   "cells": [
     {
       "zopa": "wide_zopa",

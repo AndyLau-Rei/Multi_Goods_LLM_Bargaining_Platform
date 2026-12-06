@@ -265,7 +265,14 @@ def run_experiment_negotiation(
                 "prompt_length": len(prompt),
                 **{
                     key: generated.metadata[key]
-                    for key in ("model_version", "prompt_tokens", "completion_tokens", "latency_ms", "api_attempts")
+                    for key in (
+                        "model_version",
+                        "prompt_tokens",
+                        "completion_tokens",
+                        "reasoning_tokens",
+                        "latency_ms",
+                        "api_attempts",
+                    )
                     if key in generated.metadata
                 },
             },

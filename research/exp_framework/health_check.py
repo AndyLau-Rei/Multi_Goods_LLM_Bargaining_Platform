@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
 from bargaining_platform.model_adapter import BaseLLMAdapter
+from bargaining_platform.provider_factory import normalize_generation_params
 
 from .provider_key_resolver import DEFAULT_REQUEST_TIMEOUT, create_provider_role_adapters
 
@@ -70,8 +71,10 @@ def check_models_health(
     adapter_factory: Callable[[str], BaseLLMAdapter] | None = None,
     env: Mapping[str, str] | None = None,
     timeout: float = DEFAULT_REQUEST_TIMEOUT,
+    generation_params: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Probe each unique model alias in order without aborting on first failure."""
+    requested_params = normalize_generation_params(generation_params)
     unique_aliases = list(dict.fromkeys(model_aliases))
     results: list[dict[str, Any]] = []
     for alias in unique_aliases:
@@ -80,7 +83,13 @@ def check_models_health(
                 adapter = adapter_factory(alias)
             else:
                 adapters, _ = create_provider_role_adapters(
-                    alias, alias, shared_key=shared_key, role_keys=role_keys, env=env, timeout=timeout
+                    alias,
+                    alias,
+                    shared_key=shared_key,
+                    role_keys=role_keys,
+                    env=env,
+                    timeout=timeout,
+                    generation_params=requested_params or None,
                 )
                 adapter = adapters["seller"]
         except Exception as exc:
@@ -103,6 +112,7 @@ def assert_models_healthy(
     adapter_factory: Callable[[str], BaseLLMAdapter] | None = None,
     env: Mapping[str, str] | None = None,
     timeout: float = DEFAULT_REQUEST_TIMEOUT,
+    generation_params: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Probe target models and raise HealthCheckError if any fails."""
     results = check_models_health(
@@ -112,6 +122,7 @@ def assert_models_healthy(
         adapter_factory=adapter_factory,
         env=env,
         timeout=timeout,
+        generation_params=generation_params,
     )
     failures = [r for r in results if not r["ok"]]
     if failures:
@@ -149,8 +160,27 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Pre-flight LLM provider health check")
     parser.add_argument("--models", nargs="+", required=True, help="Model aliases to probe")
     parser.add_argument("--out", default=None, help="Optional output directory for health report")
+    parser.add_argument("--temperature", type=float, default=None, help="Shared sampling temperature (0.0-2.0)")
+    parser.add_argument("--max-tokens", type=int, default=None, help="Shared max output tokens (1-32768)")
+    thinking = parser.add_mutually_exclusive_group()
+    thinking.add_argument(
+        "--enable-thinking", dest="enable_thinking", action="store_true", default=None,
+        help="Enable thinking mode on supported models.",
+    )
+    thinking.add_argument(
+        "--disable-thinking", dest="enable_thinking", action="store_false",
+        default=argparse.SUPPRESS,
+        help="Disable thinking mode on supported models.",
+    )
     args = parser.parse_args(argv)
-    results = check_models_health(args.models)
+    generation_params = normalize_generation_params({
+        "temperature": args.temperature,
+        "max_tokens": args.max_tokens,
+        "enable_thinking": getattr(args, "enable_thinking", None),
+    })
+    results = check_models_health(
+        args.models, generation_params=generation_params or None
+    )
     if args.out is not None:
         write_health_report(results, args.out)
     failures = [r for r in results if not r["ok"]]

@@ -8,6 +8,7 @@ import sqlite3
 import sys
 import threading
 import time
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import closing
 from itertools import product
@@ -15,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from bargaining_platform.experiments import condition_id_for
+from bargaining_platform.provider_factory import normalize_generation_params
 from bargaining_platform.storage import ReplayDivergenceError, replay_run
 
 from .baselines import baseline_adapter_builder, is_baseline_model
@@ -37,16 +39,39 @@ def cell_condition_id(cell: dict[str, Any], namespace: str) -> str:
     for optional_key in ("diagnostic_mode", "seller_prompt", "buyer_prompt"):
         if optional_key in cell and cell[optional_key] is not None:
             payload[optional_key] = cell[optional_key]
+    gen_params = normalize_generation_params(cell.get("generation_params"))
+    if gen_params:
+        payload["generation_params"] = gen_params
     return condition_id_for(payload, namespace)
+
+
+def _merge_cell_generation_params(
+    base_params: Mapping[str, Any],
+    override_params: Any,
+) -> dict[str, Any]:
+    merged = dict(base_params)
+    if override_params is not None:
+        merged.update(normalize_generation_params(override_params))
+    return normalize_generation_params(merged)
 
 
 def expand_batch_cells(config: dict[str, Any]) -> list[dict[str, Any]]:
     """Expand explicit cells or a Cartesian matrix definition into concrete cell dicts."""
+    config_gen_params = normalize_generation_params(config.get("generation_params"))
     if "cells" in config:
         cells = config["cells"]
         if not isinstance(cells, list) or not cells:
             raise ValueError("config['cells'] must be a non-empty list")
-        return [dict(cell) for cell in cells]
+        expanded: list[dict[str, Any]] = []
+        for raw_cell in cells:
+            cell = dict(raw_cell)
+            merged = _merge_cell_generation_params(config_gen_params, cell.get("generation_params"))
+            if merged:
+                cell["generation_params"] = merged
+            else:
+                cell.pop("generation_params", None)
+            expanded.append(cell)
+        return expanded
 
     matrix = config.get("matrix")
     if not isinstance(matrix, dict):
@@ -65,14 +90,17 @@ def expand_batch_cells(config: dict[str, Any]) -> list[dict[str, Any]]:
         zopas, info_levels, contract_arms, max_rounds_list, model_pairs
     ):
         seller_model, buyer_model = pair
-        cells.append({
+        cell: dict[str, Any] = {
             "zopa": zopa,
             "info_level": info_level,
             "contract_arm": contract_arm,
             "max_rounds": int(max_rounds),
             "seller_model": seller_model,
             "buyer_model": buyer_model,
-        })
+        }
+        if config_gen_params:
+            cell["generation_params"] = dict(config_gen_params)
+        cells.append(cell)
     return cells
 
 
@@ -141,7 +169,12 @@ def _default_adapter_builder(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     if is_baseline_model(seller_model) and is_baseline_model(buyer_model):
         return baseline_adapter_builder(seller_model, buyer_model, cell)
-    return create_provider_role_adapters(seller_model, buyer_model, timeout=timeout)
+    return create_provider_role_adapters(
+        seller_model,
+        buyer_model,
+        timeout=timeout,
+        generation_params=cell.get("generation_params"),
+    )
 
 
 def run_batch(
@@ -159,6 +192,7 @@ def run_batch(
     max_consecutive_errors: int | None = None,
     show_progress: bool = False,
     timeout: float = DEFAULT_REQUEST_TIMEOUT,
+    generation_params: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Execute a batch experiment with checkpoint/resume, optional concurrency, and replay audit."""
     if max_reps is not None and max_reps < 1:
@@ -173,7 +207,14 @@ def run_batch(
     repetitions = int(cfg["repetitions"])
     effective_reps = min(repetitions, max_reps) if max_reps is not None else repetitions
     target_db = Path(db_path or cfg["db_path"])
+    override_gen_params = normalize_generation_params(generation_params)
     cells = expand_batch_cells(cfg)
+    if override_gen_params:
+        for cell in cells:
+            cell["generation_params"] = _merge_cell_generation_params(
+                normalize_generation_params(cell.get("generation_params")),
+                override_gen_params,
+            )
 
     if models is not None:
         allowed_models = set(models)
@@ -202,13 +243,21 @@ def run_batch(
             pending.append((cell, cid, rep_index, len(statuses)))
 
     if pending and not skip_health_check and adapter_builder is None:
-        aliases: list[str] = []
+        aliases_by_params: dict[str, tuple[dict[str, Any], list[str]]] = {}
         for cell, _, _, _ in pending:
+            cell_params = normalize_generation_params(cell.get("generation_params"))
+            key = json.dumps(cell_params, sort_keys=True)
+            _, bucket = aliases_by_params.setdefault(key, (cell_params, []))
             for alias in (cell["seller_model"], cell["buyer_model"]):
                 if not is_baseline_model(alias):
-                    aliases.append(alias)
-        if aliases:
-            assert_models_healthy(aliases, timeout=timeout)
+                    bucket.append(alias)
+        for group_params, group_aliases in aliases_by_params.values():
+            if group_aliases:
+                assert_models_healthy(
+                    group_aliases,
+                    timeout=timeout,
+                    generation_params=group_params or None,
+                )
 
     builder = adapter_builder or (
         lambda s, b, c: _default_adapter_builder(s, b, c, timeout=timeout)
@@ -271,6 +320,15 @@ def run_batch(
         scenario = scenario_cache[(cell["zopa"], cell["contract_arm"], cell["max_rounds"])]
         adapters, model_config = builder(cell["seller_model"], cell["buyer_model"], cell)
         try:
+            experiment_meta = {
+                "zopa": cell["zopa"],
+                "max_rounds": cell["max_rounds"],
+                "rep_index": rep_index,
+                "cell_id": cid,
+                "retry_index": retry_index,
+            }
+            if cell.get("generation_params"):
+                experiment_meta["generation_params"] = dict(cell["generation_params"])
             engine = run_experiment_negotiation(
                 scenario,
                 adapters,
@@ -282,13 +340,7 @@ def run_batch(
                 seller_prompt_path=cell.get("seller_prompt"),
                 buyer_prompt_path=cell.get("buyer_prompt"),
                 model_config=model_config,
-                experiment_meta={
-                    "zopa": cell["zopa"],
-                    "max_rounds": cell["max_rounds"],
-                    "rep_index": rep_index,
-                    "cell_id": cid,
-                    "retry_index": retry_index,
-                },
+                experiment_meta=experiment_meta,
                 db_lock=db_lock,
             )
             status = engine.state.outcome.status if engine.state.outcome else "UNKNOWN"
@@ -349,7 +401,24 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_REQUEST_TIMEOUT,
         help=f"Per-request HTTP timeout in seconds (default: {DEFAULT_REQUEST_TIMEOUT})",
     )
+    parser.add_argument("--temperature", type=float, default=None, help="Shared sampling temperature (0.0-2.0)")
+    parser.add_argument("--max-tokens", type=int, default=None, help="Shared max output tokens (1-32768)")
+    thinking = parser.add_mutually_exclusive_group()
+    thinking.add_argument(
+        "--enable-thinking", dest="enable_thinking", action="store_true", default=None,
+        help="Enable thinking mode on supported models.",
+    )
+    thinking.add_argument(
+        "--disable-thinking", dest="enable_thinking", action="store_false",
+        default=argparse.SUPPRESS,
+        help="Disable thinking mode on supported models.",
+    )
     args = parser.parse_args(argv)
+    cli_gen_params = normalize_generation_params({
+        "temperature": args.temperature,
+        "max_tokens": args.max_tokens,
+        "enable_thinking": getattr(args, "enable_thinking", None),
+    })
 
     summary = run_batch(
         args.config,
@@ -363,6 +432,7 @@ def main(argv: list[str] | None = None) -> int:
         max_consecutive_errors=args.max_consecutive_errors,
         show_progress=True,
         timeout=args.timeout,
+        generation_params=cli_gen_params or None,
     )
     print(json.dumps(summary, indent=2))
     return 1 if summary["circuit_breaker_triggered"] else 0

@@ -6,9 +6,11 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from bargaining_platform.model_adapter import GeminiAdapter, OpenAIAdapter
 from bargaining_platform.provider_factory import load_model_whitelist
-from research.exp_framework.health_check import write_health_report
+from research.exp_framework.health_check import check_models_health, write_health_report
 from research.exp_framework.provider_key_resolver import (
     DEFAULT_REQUEST_TIMEOUT,
     create_provider_role_adapters,
@@ -76,3 +78,49 @@ def test_write_health_report_english_only(tmp_path: Path):
     assert not re.search(r"[\u4e00-\u9fff]", md)
     loaded = json.loads((tmp_path / "stage2_provider_health_results.json").read_text(encoding="utf-8"))
     assert len(loaded) == 2
+
+
+def test_create_provider_role_adapters_forwards_generation_params_and_validates_thinking():
+    env = {"LLM_API_KEY": "shared-secret"}
+    params = {"temperature": 0.7, "max_tokens": 1024, "enable_thinking": False}
+    adapters, model_config = create_provider_role_adapters(
+        "kimi-k2.6", "deepseek-chat", env=env, generation_params=params
+    )
+    assert adapters["seller"].generation_params == {
+        "temperature": 0.7,
+        "max_tokens": 1024,
+        "enable_thinking": False,
+    }
+    assert adapters["buyer"].generation_params == {
+        "temperature": 0.7,
+        "max_tokens": 1024,
+    }
+    assert model_config["generation_params"] == params
+    assert model_config["roles"]["seller"]["generation_params"] == {
+        "temperature": 0.7,
+        "max_tokens": 1024,
+        "enable_thinking": False,
+    }
+    assert model_config["roles"]["buyer"]["generation_params"] == {
+        "temperature": 0.7,
+        "max_tokens": 1024,
+    }
+
+    with pytest.raises(ValueError, match="^UNSUPPORTED_THINKING_MODE$"):
+        create_provider_role_adapters(
+            "kimi-k2.6",
+            "deepseek-chat",
+            env=env,
+            generation_params={"enable_thinking": True},
+        )
+
+
+def test_health_check_forwards_generation_params_and_blocks_unsupported_thinking():
+    results = check_models_health(
+        ["deepseek-chat"],
+        shared_key="shared-secret",
+        generation_params={"enable_thinking": True},
+    )
+    assert len(results) == 1
+    assert results[0]["ok"] is False
+    assert "UNSUPPORTED_THINKING_MODE" in results[0]["error"]

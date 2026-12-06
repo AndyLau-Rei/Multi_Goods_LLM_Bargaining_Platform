@@ -47,10 +47,19 @@ python -m bargaining_platform.cli run --scenario scenarios/shop_bundle.json `
 `LLM_API_KEY` is the optional shared key when a role-specific key is unset. Both
 roles must resolve to a key; runs are rejected when either key is missing.
 The whitelist currently includes GPT, Gemini, DeepSeek, Qwen, Kimi/Moonshot, and
-GLM/Zhipu aliases. Keys are read from the process environment and are not stored.
-The web UI loads enabled aliases from `GET /models` and role-specific prompt
-filenames from `GET /prompts`. For each run, `/runs` accepts independent
-`seller_model`, `buyer_model`, `seller_prompt`, and `buyer_prompt` selections.
+GLM/Zhipu aliases, and declares per-model `capabilities.thinking_param` support.
+Keys are read from the process environment and are not stored.
+The web UI loads enabled aliases (including `supports_thinking`, without private
+provider details) from `GET /models` and role-specific prompt filenames from
+`GET /prompts`. For each run, `/runs` accepts independent `seller_model`,
+`buyer_model`, `seller_prompt`, and `buyer_prompt` selections, plus optional
+shared generation hyperparameters (`temperature`, `max_tokens`, and
+`enable_thinking`). On the CLI (`run` and `experiment`), pass `--temperature`,
+`--max-tokens`, and `--enable-thinking` / `--disable-thinking`. The Web UI
+exposes these three controls with a one-click recommended preset (`0.7 / 1024 / Off`)
+and disables `On` when either selected model does not support thinking.
+`enable_thinking=false` is omitted on non-thinking models (semantically equivalent),
+while `enable_thinking=true` is rejected on unsupported models.
 Prompt selections must be listed files in `prompts/`; the default for each role
 is `{role}_multi.txt`. Place additional role-prefixed `.txt` templates there to
 make them available in the web UI. Only filenames, never prompt contents, are listed.
@@ -78,7 +87,11 @@ An experiment config contains `repetitions`, `scenario_path`, and a `variations`
 list. Each variation receives a stable condition ID and each repetition receives
 its own run ID. Set `seller_model` and `buyer_model` at the top level or on
 each variation, or pass the equivalent `--seller-model` and `--buyer-model` CLI
-options. Model selections are part of the condition identity.
+options. Model selections are part of the condition identity. Optional
+`generation_params` (`temperature`, `max_tokens`, `enable_thinking`) may also be
+set at the top level, per variation, or via CLI flags; when specified, they are
+included in the `condition_id` (and omitted when unset to preserve backward
+compatibility).
 
 ### Compare baseline and treatment
 
@@ -152,9 +165,11 @@ does not contain are reported as `not_run`, and runs the config does not cover a
 `orphan`, so unexecuted conditions are never scored as failures.
 
 Experiment factors are discovered by recursively diffing every persisted
-`scenario_json` and by collecting the seller/buyer model and prompt template
-versions. Each comparable factor (at least two values, every value backed by
-runs) automatically gets a response figure; single-valued or structural fields
+`scenario_json`, collecting the seller/buyer model and prompt template
+versions, and extracting varying `generation_params` (`temperature`,
+`max_tokens`, `enable_thinking`). Each comparable factor (at least two values,
+every value backed by runs) automatically gets a response figure; single-valued
+or structural fields
 such as the catalog are listed in `factor_matrix.csv` without a figure. Adding a
 scenario, a variation field, or a prompt template therefore requires no code
 changes. Scenario feasibility (the maximum joint surplus enumerated under
@@ -250,9 +265,11 @@ curl.exe http://127.0.0.1:8000/runs/RUN_ID/view `
 curl.exe http://127.0.0.1:8000/runs/RUN_ID/events
 ```
 
-`POST /runs` returns `202 Accepted` with a run ID immediately. The viewer polls
-status and public events every second while the run is active. Live progress is
-kept in one API worker's memory; completed runs are read from SQLite.
+`POST /runs` returns `202 Accepted` with a run ID immediately and accepts optional
+`temperature`, `max_tokens`, and `enable_thinking` fields. The viewer polls
+status and public events every second while the run is active, and `/runs/{run_id}/status`
+exposes the run's non-sensitive `generation_params` summary for the sidebar. Live
+progress is kept in one API worker's memory; completed runs are read from SQLite.
 
 Set `BARGAINING_DB_PATH` to use a different SQLite file. Agent-to-agent privacy
 isolation is strictly enforced in `make_private_view` and `runner.py`, and
