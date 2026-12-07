@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\caption{Proposition 3.3 Verification: Budget-Truncated vs. Non-Truncated Distributional Metrics}
+\label{tab:prop33_truncation}
+\begin{tabular}{llrrrrr}
+\toprule
+Stage & Group & Deals & $\mathrm{NPB}$ & $s_b^{\mathrm{net}}$ & $\alpha_P$ & $\mathrm{NPB}=0$ Reachable \\
+\midrule
+stage2a\_selfplay & budget\_truncated\_all & 330 & -0.1851 & 0.8577 & 0.6260 & 0.000 \\
+stage2a\_selfplay & non\_truncated\_all & 1073 & -0.0657 & 0.3932 & 0.6068 & 0.975 \\
+stage2a\_selfplay & basket\_3\_5 & 234 & -0.2125 & 0.9288 & 0.6174 & 0.000 \\
+stage2a\_selfplay & other\_baskets & 1169 & -0.0701 & 0.4171 & 0.6101 & 0.895 \\
+stage2b\_crossplay & budget\_truncated\_all & 264 & -0.1712 & 0.8048 & 0.7057 & 0.000 \\
+stage2b\_crossplay & non\_truncated\_all & 85 & -0.0727 & 0.4172 & 0.5828 & 0.788 \\
+stage2b\_crossplay & basket\_3\_5 & 163 & -0.2103 & 0.9223 & 0.6736 & 0.000 \\
+stage2b\_crossplay & other\_baskets & 186 & -0.0920 & 0.5248 & 0.6776 & 0.360 \\
+\bottomrule
+\end{tabular}
+\end{table}

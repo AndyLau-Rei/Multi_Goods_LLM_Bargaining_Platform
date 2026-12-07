@@ -1,0 +1,14 @@
+comparison,model_pair,cond_n,net_n,cond_deals,net_deals,deal_fisher_p,cond_failed_accepts,net_failed_accepts,fa_fisher_p,cond_prop_cond_rate,net_prop_cond_rate,cond_prop_bundle_rate,net_prop_bundle_rate,cond_non_fatal_retries,net_non_fatal_retries,deal_holm_p,fa_holm_p
+impasse|asymmetric|R8,Qwen3.8-flash vs Qwen3.8-flash,15,10,10,10,0.0613,0,0,1.0,0.9065,0.0,1.0,1.0,32,19,0.4289,1.0
+impasse|symmetric|R8,Qwen3.8-flash vs Qwen3.8-flash,10,11,10,10,1.0,0,0,1.0,0.1154,0.0,1.0,0.9844,79,68,1.0,1.0
+trap|asymmetric|R8,Qwen3.8-flash vs Qwen3.8-flash,10,10,5,10,0.0325,0,0,1.0,0.6633,0.0,0.7143,0.6316,77,46,0.2601,1.0
+wide_zopa|asymmetric|R8,Qwen3.8-flash vs Qwen3.8-flash,19,19,3,6,0.447,0,0,1.0,0.9226,0.0,0.9935,0.8633,93,62,1.0,1.0
+impasse|asymmetric|R8,kimi-k2.6 vs kimi-k2.6,10,10,3,2,1.0,5,8,0.3498,1.0,0.0,1.0,1.0,6,8,1.0,1.0
+impasse|symmetric|R8,kimi-k2.6 vs kimi-k2.6,16,17,5,4,0.708,3,6,0.4384,1.0,0.0,1.0,1.0,6,9,1.0,1.0
+trap|asymmetric|R8,kimi-k2.6 vs kimi-k2.6,10,14,0,3,0.2391,5,0,0.0059,0.9917,0.0,0.9917,0.9657,9,9,1.0,0.0474
+wide_zopa|asymmetric|R8,kimi-k2.6 vs kimi-k2.6,10,10,0,0,1.0,5,7,0.6499,1.0,0.0,1.0,1.0,10,8,1.0,1.0
+POOLED_ALL_CELLS,Qwen3.8-flash vs Qwen3.8-flash,54,50,28,36,0.0443,0,0,1.0,,,,,281,195,0.0443,1.0
+POOLED_ALL_CELLS,kimi-k2.6 vs kimi-k2.6,46,51,8,9,1.0,18,21,1.0,,,,,31,34,1.0,1.0
+POOLED_ALL_MODELS,ALL_MODELS,100,101,36,45,0.2507,18,21,0.7218,,,,,312,229,0.2507,0.7218
+INFO_GRADIENT_IMPASSE(sym_vs_asym),Qwen3.8-flash vs Qwen3.8-flash,21,25,20,20,0.1981,,,,,,,,,,0.1981,
+INFO_GRADIENT_IMPASSE(sym_vs_asym),kimi-k2.6 vs kimi-k2.6,33,20,9,5,1.0,,,,,,,,,,1.0,

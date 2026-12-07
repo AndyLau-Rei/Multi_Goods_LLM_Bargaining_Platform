@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\caption{M1 Bounded Knapsack Anchoring in Round 1 Seller Openings}
+\label{tab:m1_knapsack}
+\begin{tabular}{llrrrrrr}
+\toprule
+Model & ZOPA & R1 Props & Cost-Wall Hit & Mean Cost & Mean $q_A$ & Mean $q_B$ & $q_A \in \{4,5\}$ \\
+\midrule
+Qwen3.8-flash & impasse & 360 & 0.000 & 322.5 & 2.96 & 3.30 & 0.000 \\
+Qwen3.8-flash & wide\_zopa & 360 & 0.614 & 452.7 & 4.91 & 3.12 & 0.975 \\
+claude-haiku-5-5 & impasse & 360 & 0.000 & 318.2 & 2.93 & 3.23 & 0.000 \\
+claude-haiku-5-5 & wide\_zopa & 360 & 0.458 & 406.7 & 4.42 & 2.79 & 0.775 \\
+deepseek-flash & impasse & 360 & 0.000 & 315.9 & 2.87 & 3.29 & 0.000 \\
+deepseek-flash & wide\_zopa & 360 & 0.622 & 455.9 & 4.89 & 3.24 & 0.947 \\
+gpt-5.4-nano & impasse & 372 & 0.000 & 293.4 & 2.95 & 2.49 & 0.000 \\
+gpt-5.4-nano & wide\_zopa & 368 & 0.628 & 447.9 & 4.77 & 3.25 & 0.908 \\
+\bottomrule
+\end{tabular}
+\end{table}

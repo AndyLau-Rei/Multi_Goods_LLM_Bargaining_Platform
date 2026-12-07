@@ -54,4 +54,4 @@
 - `table1_stage0_vs_stage2a_leaderboard.csv`, `table2_g2_efficiency_synthesis.csv`, `table3_g3_payoff_equivalence_synthesis.csv`
 - `table4_info_rubinstein_r0_summary.csv`, `table5_crossplay_anova_summary.csv`, `table5b_crossplay_role_attribution.csv`, `table6_prop33_truncation_verification.csv`
 - `manuscript_results_draft.md`
-- `figures/`: No PNG figures rendered (matplotlib unavailable: No module named 'matplotlib')
+- `figures/`: 5 PNG figures rendered

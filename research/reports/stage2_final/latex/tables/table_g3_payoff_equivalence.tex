@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\caption{H-G3 Contract-Level Payoff-Equivalence Comparison (cond\_discount vs. net\_bundle)}
+\label{tab:g3_equivalence}
+\begin{tabular}{llrrrrrr}
+\toprule
+Stage & Model / Scope & cond Deal & net Deal & Deal $p$ & cond FA & net FA & FA $p$ \\
+\midrule
+stage0\_baseline & bundle\_aware\_conceder & 1.000 & 1.000 & 1.0000 & 0 & 0 & 1.0000 \\
+stage2a\_selfplay & Qwen3.8-flash & 0.403 & 0.492 & 0.0201 & 131 & 108 & 0.0816 \\
+stage2a\_selfplay & claude-haiku-5-5 & 0.256 & 0.344 & 0.0116 & 181 & 179 & 0.9406 \\
+stage2a\_selfplay & deepseek-flash & 0.164 & 0.217 & 0.0872 & 169 & 174 & 0.7654 \\
+stage2a\_selfplay & gpt-5.4-nano & 0.022 & 0.056 & 0.0322 & 286 & 314 & 0.0192 \\
+stage2a\_selfplay & STAGE2A\_GRAND\_POOLED & 0.211 & 0.277 & 4.46e-05 & 767 & 775 & 0.7937 \\
+stage2b\_crossplay & STAGE2B\_CROSSPLAY\_POOLED & 0.227 & 0.256 & 0.3270 & 270 & 260 & 0.5592 \\
+\bottomrule
+\end{tabular}
+\end{table}

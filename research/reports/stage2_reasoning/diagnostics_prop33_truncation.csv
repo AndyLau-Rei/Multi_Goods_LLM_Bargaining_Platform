@@ -1,0 +1,5 @@
+group,n_deals,npb_mean,net_buyer_share_mean,alpha_p_mean,npb_zero_reachable_rate
+budget_truncated_all,54,-0.1964,0.8924,0.7038,0.0
+non_truncated_all,27,-0.1232,0.7603,0.2397,0.963
+basket_3_5,45,-0.2073,0.9137,0.7482,0.0
+other_baskets,36,-0.1278,0.7668,0.3003,0.7222

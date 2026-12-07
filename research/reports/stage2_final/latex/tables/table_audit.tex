@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+\centering
+\caption{Study-Wide Audit and Replay Verification Summary}
+\label{tab:audit_summary}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Stage & Total & Valid & Error & R0 (Deals) & Feasible (Deals) & Rate & Replay \\
+\midrule
+stage0\_baselines & 108 & 108 & 0 & 12 (0) & 96 (84) & 0.875 & 108/108 \\
+stage1\_pilot & 80 & 80 & 0 & 0 (0) & 80 (15) & 0.188 & 80/80 \\
+stage2a\_selfplay & 4351 & 4320 & 31 & 480 (0) & 3840 (1403) & 0.365 & 4320/4320 \\
+stage2b\_crossplay & 1447 & 1440 & 7 & 0 (0) & 1440 (349) & 0.242 & 1440/1440 \\
+TOTAL & 5986 & 5948 & 38 & 492 (0) & 5456 (1851) & 0.339 & 5948/5948 \\
+\bottomrule
+\end{tabular}
+\end{table}

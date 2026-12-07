@@ -1,0 +1,14 @@
+\begin{table}[htbp]
+\centering
+\caption{Reasoning-Mode Ablation and Frontier Slice Comparison}
+\label{tab:reasoning_slice}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Arm & N & Deal Rate & FA Rate & wide Deal & impasse Deal & cond Deal & net Deal & M2 $p$ \\
+\midrule
+Qwen3.8-flash (thinking=false) & 160 & 0.425 & 0.256 & 0.400 & 0.588 & 0.300 & 0.550 & 0.0023 \\
+Qwen3.8-flash (thinking=true) & 80 & 0.800 & 0.000 & 0.450 & 1.000 & 0.700 & 0.900 & 0.0482 \\
+kimi-k2.6 (thinking=true) & 80 & 0.212 & 0.487 & 0.000 & 0.350 & 0.200 & 0.225 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}

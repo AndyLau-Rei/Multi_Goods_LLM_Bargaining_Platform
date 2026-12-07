@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{H-G2 Two-Term Efficiency Decomposition Across wide\_zopa and impasse}
+\label{tab:g2_efficiency}
+\begin{tabular}{llrrrrrr}
+\toprule
+Stage & Agent & wide Deal & impasse Deal & Holm $p$ & wide GFT & impasse GFT & wide Struct. Loss \\
+\midrule
+stage0\_baseline & bundle\_aware\_conceder & 1.000 & 1.000 & 1.0000 & 380.0 & 366.7 & 0.0 \\
+stage0\_baseline & single\_item\_conceder & 1.000 & 0.000 & 7.40e-07 & 300.0 & -- & 80.0 \\
+stage2a\_selfplay & Qwen3.8-flash & 0.338 & 0.483 & 0.0032 & 333.3 & 370.5 & 10.9 \\
+stage2a\_selfplay & claude-haiku-5-5 & 0.171 & 0.192 & 0.6357 & 293.2 & 364.3 & 3.9 \\
+stage2a\_selfplay & deepseek-flash & 0.054 & 0.338 & 1.65e-12 & 304.6 & 378.5 & 6.2 \\
+stage2a\_selfplay & gpt-5.4-nano & 0.013 & 0.100 & 9.25e-05 & 353.3 & 340.8 & 26.7 \\
+\bottomrule
+\end{tabular}
+\end{table}

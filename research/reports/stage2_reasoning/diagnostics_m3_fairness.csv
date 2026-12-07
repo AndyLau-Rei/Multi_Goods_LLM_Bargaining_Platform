@@ -1,0 +1,5 @@
+model_pair,info_level,n_runs,seller_proposals,seller_over_budget_rate,mean_over_budget_excess,walk_aways,walk_away_rate,seller_walk_aways,buyer_walk_aways,mean_walk_away_round,n_deals,alpha_p_mean,net_buyer_share_mean,npb_mean
+Qwen3.8-flash vs Qwen3.8-flash,asymmetric,20,101,0.7921,103.92,0,0.0,0,0,,20,0.6302,0.9241,-0.2089
+Qwen3.8-flash vs Qwen3.8-flash,symmetric,20,80,0.0125,265.0,0,0.0,0,0,,20,0.81,0.7961,-0.1751
+kimi-k2.6 vs kimi-k2.6,asymmetric,20,94,0.9468,80.21,2,0.1,2,0,6.5,5,0.92,0.841,-0.1814
+kimi-k2.6 vs kimi-k2.6,symmetric,20,119,0.7899,106.66,2,0.1,2,0,6.0,9,0.4704,0.9212,-0.1817

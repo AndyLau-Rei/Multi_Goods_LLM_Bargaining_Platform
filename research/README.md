@@ -19,7 +19,9 @@ research/
 │   ├── diagnostics.py       # Micro-behavioral and failed-ACCEPT diagnostics with authoritative price recomputation
 │   ├── stage2_hypothesis_report.py # Stage 2A hypothesis tests and report generation
 │   ├── stage2_crossplay_report.py  # Stage 2B H-CrossProvider 4x4 Type II ANOVA and cross-play reporting
-│   └── stage2_final_report.py      # Milestone 4 final synthesis (consolidated tables, figures, manuscript draft)
+│   ├── stage2_final_report.py      # Milestone 4 final synthesis (consolidated tables, figures, manuscript draft)
+│   ├── stage2_reasoning_report.py  # Patch 2 reasoning-mode ablation & frontier comparison report
+│   └── export_latex.py             # Patch 4 LaTeX booktabs table & metrics_macros.tex exporter
 ├── scenarios/               # Six base scenario JSON files ({wide_zopa, impasse, trap} x {multi, single})
 ├── prompts/                 # Symmetric English prompt templates (matched word count and structure)
 ├── configs/                 # Experiment matrix configs (stage0_baselines.json, stage1_pilot.json, stage2_*.json, stage2_freeze_manifest.json)
@@ -107,4 +109,9 @@ python -m research.exp_framework.stage2_crossplay_report --crossplay-db research
 
 ```powershell
 python -m research.exp_framework.stage2_final_report --out research/reports/stage2_final
+python -m research.exp_framework.export_latex --out research/reports/stage2_final/latex
 ```
+
+## Reasoning-mode diagnostic slice summary (Patch 2)
+
+- Full coverage (`160 / 160` valid slots in `research/runs/stage2_reasoning_slice.db`; `160 / 160` `replay_run` passes; `max |NPB - (0.5 - buyer_share)| = 0.0`): `Qwen3.8-flash` (`enable_thinking=true`, `max_tokens=4096`) jumped from `0.425` to `0.800` deal rate (`p = 2.46e-08`) with `0.000` failed `ACCEPT`s (`p = 9.37e-09`) and `1.000` `impasse` deal rate, while `M2` (`cond_discount` `0.700` vs. `net_bundle` `0.900`, `p = 0.0482`) and `M1` (`p = 4.90e-07`) persisted. `kimi-k2.6` reached `0.212` (`0.487` failed `ACCEPT`, `reasoning_tokens=1` per turn). Reports: `research/reports/stage2_reasoning/` and `research/reports/stage2_final/latex/`.

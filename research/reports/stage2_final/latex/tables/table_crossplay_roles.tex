@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\caption{Cross-Play Role Marginals and Fatal Failed-ACCEPT Attribution}
+\label{tab:crossplay_roles}
+\begin{tabular}{llrrrrrr}
+\toprule
+Role & Model & N & Deal Rate & Buyer Share & $s_b^{\mathrm{net}}$ & $\alpha_P$ & Fatal ACCEPT (Budget) \\
+\midrule
+seller & Qwen3.8-flash & 360 & 0.250 & 0.6419 & 0.6746 & 0.6917 & 61 (0) \\
+seller & claude-haiku-5-5 & 360 & 0.228 & 0.6510 & 0.7536 & 0.5003 & 127 (0) \\
+seller & deepseek-flash & 360 & 0.336 & 0.6490 & 0.7133 & 0.8130 & 38 (0) \\
+seller & gpt-5.4-nano & 360 & 0.156 & 0.6465 & 0.6985 & 0.6105 & 159 (0) \\
+buyer & Qwen3.8-flash & 360 & 0.339 & 0.6586 & 0.7536 & 0.7586 & 25 (10) \\
+buyer & claude-haiku-5-5 & 360 & 0.419 & 0.6278 & 0.6264 & 0.7465 & 85 (49) \\
+buyer & deepseek-flash & 360 & 0.161 & 0.6739 & 0.8386 & 0.3791 & 70 (30) \\
+buyer & gpt-5.4-nano & 360 & 0.050 & 0.6476 & 0.7095 & 0.4763 & 224 (195) \\
+\bottomrule
+\end{tabular}
+\end{table}

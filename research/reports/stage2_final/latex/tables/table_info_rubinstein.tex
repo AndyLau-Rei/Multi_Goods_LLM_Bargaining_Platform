@@ -1,0 +1,15 @@
+\begin{table}[htbp]
+\centering
+\caption{Information Gradient (H-Info), Horizon Effects (H-Rubinstein), and R0 Exits}
+\label{tab:info_rubinstein}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Model & trap sym & trap asym & trap $p_{\text{Holm}}$ & 8r $\alpha_P$ & 16r $\alpha_P$ & $\alpha_P$ $p_{\text{Holm}}$ & R0 WA / FA \\
+\midrule
+Qwen3.8-flash & 0.938 & 0.212 & 1.65e-11 & 0.585 & 0.553 & 1.0000 & 112 / 3 \\
+claude-haiku-5-5 & 0.662 & 0.287 & 3.45e-05 & 0.662 & 0.655 & 1.0000 & 93 / 22 \\
+deepseek-flash & 0.325 & 0.037 & 2.39e-05 & 0.718 & 0.598 & 0.0203 & 86 / 31 \\
+gpt-5.4-nano & 0.000 & 0.000 & 1.0000 & 0.473 & 0.442 & 1.0000 & 11 / 107 \\
+\bottomrule
+\end{tabular}
+\end{table}

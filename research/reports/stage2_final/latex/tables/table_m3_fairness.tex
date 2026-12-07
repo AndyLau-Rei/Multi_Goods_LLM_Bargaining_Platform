@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering
+\caption{M3 Visible Surplus Inequity and Walk-Away Diagnostics in impasse}
+\label{tab:m3_fairness}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Model & Info & N & Over-Budget Rate & Mean Excess & Walk-Away Rate & Deals & $\alpha_P$ & $s_b^{\mathrm{net}}$ \\
+\midrule
+Qwen3.8-flash & asymmetric & 120 & 0.501 & 109.5 & 0.292 & 59 & 0.7291 & 0.8590 \\
+Qwen3.8-flash & semi\_symmetric & 120 & 0.570 & 110.7 & 0.350 & 20 & 0.7153 & 0.7974 \\
+Qwen3.8-flash & symmetric & 120 & 0.493 & 110.6 & 0.350 & 37 & 0.6766 & 0.8390 \\
+claude-haiku-5-5 & asymmetric & 120 & 0.460 & 115.1 & 0.317 & 21 & 0.5170 & 0.8552 \\
+claude-haiku-5-5 & semi\_symmetric & 120 & 0.538 & 103.5 & 0.283 & 12 & 0.5556 & 0.8264 \\
+claude-haiku-5-5 & symmetric & 120 & 0.597 & 111.0 & 0.267 & 13 & 0.7815 & 0.8548 \\
+deepseek-flash & asymmetric & 120 & 0.358 & 78.6 & 0.358 & 34 & 0.5569 & 0.9357 \\
+deepseek-flash & semi\_symmetric & 120 & 0.534 & 90.5 & 0.258 & 28 & 0.6836 & 0.9063 \\
+deepseek-flash & symmetric & 120 & 0.511 & 95.4 & 0.242 & 19 & 0.4140 & 0.9291 \\
+gpt-5.4-nano & asymmetric & 120 & 0.314 & 91.8 & 0.100 & 6 & 0.4235 & 0.7927 \\
+gpt-5.4-nano & semi\_symmetric & 120 & 0.165 & 98.8 & 0.092 & 5 & 0.6107 & 0.5191 \\
+gpt-5.4-nano & symmetric & 120 & 0.265 & 81.1 & 0.083 & 13 & 0.3585 & 0.8219 \\
+\bottomrule
+\end{tabular}
+\end{table}

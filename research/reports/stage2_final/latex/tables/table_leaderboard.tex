@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Stage 0 Baselines vs. Stage 2A Self-Play Feasible Performance}
+\label{tab:leaderboard}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Stage & Agent & N & Deal Rate [95\% CI] & GFT & Eff. & Struct. Loss & Bundle & FA Rate \\
+\midrule
+stage0\_baseline & bundle\_aware\_conceder & 48 & 1.000 [0.926, 1.000] & 336.7 & 0.991 & 0.0 & 0.500 & 0.000 \\
+stage0\_baseline & single\_item\_conceder & 48 & 0.750 [0.612, 0.851] & 300.0 & 0.930 & 26.7 & 0.000 & 0.000 \\
+stage2a\_selfplay & Qwen3.8-flash & 960 & 0.568 [0.536, 0.599] & 319.7 & 0.976 & 1.6 & 0.354 & 0.259 \\
+stage2a\_selfplay & claude-haiku-5-5 & 960 & 0.440 [0.408, 0.471] & 306.2 & 0.973 & 0.4 & 0.209 & 0.400 \\
+stage2a\_selfplay & deepseek-flash & 960 & 0.369 [0.339, 0.400] & 317.9 & 0.991 & 0.2 & 0.277 & 0.374 \\
+stage2a\_selfplay & gpt-5.4-nano & 960 & 0.085 [0.069, 0.105] & 313.7 & 0.966 & 1.0 & 0.329 & 0.804 \\
+\bottomrule
+\end{tabular}
+\end{table}

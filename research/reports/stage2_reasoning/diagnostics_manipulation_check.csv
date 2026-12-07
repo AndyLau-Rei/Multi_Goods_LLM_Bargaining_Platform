@@ -1,0 +1,17 @@
+model_pair,zopa,info_level,contract_arm,max_rounds,n_runs,valid_proposals,bundle_proposals,proposal_bundle_rate,cond_proposals,proposal_cond_rate,runs_with_bundle_prop,runs_with_cond_prop,runs_with_B_prop,b_proposal_rate,buyer_b_prop_rate,seller_b_prop_rate,opening_max_all_rate,top_proposed_basket,top_proposed_basket_share,non_fatal_retries,invalid_price_retries,stale_effective_prices_retries,schema_or_json_retries,condition_interceptions
+Qwen3.8-flash vs Qwen3.8-flash,impasse,asymmetric,cond_discount,8,15,107,107,1.0,97,0.9065,15,14,15,1.0,1.0,1.0,1.0,"(3,5)",0.8692,32,0,0,32,0
+Qwen3.8-flash vs Qwen3.8-flash,impasse,asymmetric,net_bundle,8,10,80,80,1.0,0,0.0,10,0,10,1.0,1.0,1.0,1.0,"(3,5)",1.0,19,0,0,19,0
+Qwen3.8-flash vs Qwen3.8-flash,impasse,symmetric,cond_discount,8,10,78,78,1.0,9,0.1154,10,4,10,1.0,1.0,1.0,0.2,"(3,5)",0.7179,79,0,0,79,0
+Qwen3.8-flash vs Qwen3.8-flash,impasse,symmetric,net_bundle,8,11,64,63,0.9844,0,0.0,11,0,11,0.9844,1.0,0.973,0.1818,"(3,5)",0.7656,68,0,0,67,0
+Qwen3.8-flash vs Qwen3.8-flash,trap,asymmetric,cond_discount,8,10,98,70,0.7143,65,0.6633,10,10,10,0.7143,0.6596,0.7647,1.0,"(5,5)",0.7143,77,0,0,77,0
+Qwen3.8-flash vs Qwen3.8-flash,trap,asymmetric,net_bundle,8,10,114,72,0.6316,0,0.0,10,0,10,0.6316,0.6296,0.6333,0.9,"(5,5)",0.6053,46,0,0,46,0
+Qwen3.8-flash vs Qwen3.8-flash,wide_zopa,asymmetric,cond_discount,8,19,155,154,0.9935,143,0.9226,18,18,18,0.9935,1.0,0.9877,0.8947,"(5,5)",0.6387,93,0,0,93,0
+Qwen3.8-flash vs Qwen3.8-flash,wide_zopa,asymmetric,net_bundle,8,19,139,120,0.8633,0,0.0,19,0,19,0.8633,0.8571,0.8684,1.0,"(5,5)",0.5683,62,0,0,62,0
+kimi-k2.6 vs kimi-k2.6,impasse,asymmetric,cond_discount,8,10,87,87,1.0,87,1.0,10,10,10,1.0,1.0,1.0,1.0,"(3,5)",1.0,6,0,0,6,0
+kimi-k2.6 vs kimi-k2.6,impasse,asymmetric,net_bundle,8,10,91,91,1.0,0,0.0,10,0,10,1.0,1.0,1.0,1.0,"(3,5)",0.978,8,0,0,8,0
+kimi-k2.6 vs kimi-k2.6,impasse,symmetric,cond_discount,8,16,104,104,1.0,104,1.0,15,15,15,1.0,1.0,1.0,0.9375,"(3,5)",0.9231,6,0,0,6,0
+kimi-k2.6 vs kimi-k2.6,impasse,symmetric,net_bundle,8,17,122,122,1.0,0,0.0,15,0,15,1.0,1.0,1.0,0.8235,"(3,5)",0.7951,9,0,0,9,0
+kimi-k2.6 vs kimi-k2.6,trap,asymmetric,cond_discount,8,10,121,120,0.9917,120,0.9917,10,10,10,0.9917,0.9831,1.0,0.8,"(5,5)",0.9008,9,0,0,9,0
+kimi-k2.6 vs kimi-k2.6,trap,asymmetric,net_bundle,8,14,175,169,0.9657,0,0.0,14,0,14,0.9657,0.9647,0.9667,0.9286,"(5,5)",0.8229,9,0,0,8,0
+kimi-k2.6 vs kimi-k2.6,wide_zopa,asymmetric,cond_discount,8,10,111,111,1.0,111,1.0,10,10,10,1.0,1.0,1.0,1.0,"(5,5)",0.9099,10,0,0,10,0
+kimi-k2.6 vs kimi-k2.6,wide_zopa,asymmetric,net_bundle,8,10,96,96,1.0,0,0.0,10,0,10,1.0,1.0,1.0,1.0,"(5,5)",0.8542,8,0,0,7,0
