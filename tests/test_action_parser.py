@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 
 import pytest
 
@@ -53,6 +54,17 @@ def test_parse_valid_json(raw_text, role, action_type):
     assert result.actor == role
     if action_type == "PROPOSE":
         assert result.proposal.proposal_id == "offer-1"
+
+
+@pytest.mark.parametrize("price", ["100.1", "10.3", "100.000000000000001"])
+def test_exact_json_price_is_valid_without_explicit_effective_prices(price):
+    proposal = _proposal_payload()
+    proposal.pop("effective_prices")
+    raw = json.dumps({"action_type": "PROPOSE", "proposal": proposal}).replace("120", price)
+    engine = NegotiationEngine(load_scenario("scenarios/shop_bundle.json"))
+    engine.step(raw)
+    assert engine.state.active_proposal.terms[0].unit_price == Decimal(price)
+    assert engine.state.active_proposal.effective_prices["A"] == Decimal(price)
 
 
 def test_reject_malformed_json():

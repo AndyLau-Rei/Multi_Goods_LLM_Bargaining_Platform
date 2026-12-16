@@ -2,6 +2,8 @@
 
 import pytest
 
+pytest.importorskip("matplotlib")
+
 from bargaining_platform.context import load_context
 from bargaining_platform.engine import NegotiationEngine
 from bargaining_platform.figures import render_figures
@@ -114,6 +116,22 @@ def test_zero_agreement_skips_utility_and_npb(tmp_path):
     assert figures == {"outcome_mix.png", "agreement_ci.png", "rounds.png"}
 
 
+def test_mixed_npb_figure_has_only_the_agreement_point(tmp_path):
+    db_path = tmp_path / "mixed.db"
+    scenario = _scenario()
+    _save_agreement(db_path, "accepted", scenario, "mixed")
+    engine = NegotiationEngine(scenario)
+    proposal = Proposal("p", [Term("purchase", "A", 1, 120, "piece")], [], "", {"A": 120})
+    engine.step(Action("PROPOSE", "p", proposal))
+    engine.step(Action("WALK_AWAY"))
+    save_run_to_sqlite("walk", scenario, engine.state.outcome, engine.event_logger.events,
+                       db_path, condition_id="mixed")
+    dataset = build_dataset(load_context(db_path))
+    assert [run["npb"] for run in dataset["runs"] if run["npb"] is not None] == [0]
+    render_figures(dataset, tmp_path / "figures")
+    assert (tmp_path / "figures" / "npb.png").is_file()
+
+
 def test_empty_database_still_produces_a_report(tmp_path):
     db_path = tmp_path / "empty.db"
     result = generate_report(db_path, tmp_path / "report", render_figures=True)
@@ -187,5 +205,6 @@ def test_round_trace_is_skipped_when_no_run_agrees(tmp_path):
     save_run_to_sqlite("no-agree-1", scenario, {"status": "NO_DEAL"}, logger.events, db_path)
 
     result = generate_report(db_path, tmp_path / "report")
+    assert not (tmp_path / "report" / "figures" / "npb.png").exists()
     assert not (tmp_path / "report" / "figures" / "round_trace.png").exists()
     assert any(entry["id"] == "round_trace" for entry in result["skipped_figures"])

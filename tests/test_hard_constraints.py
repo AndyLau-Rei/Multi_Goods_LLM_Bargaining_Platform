@@ -1,7 +1,9 @@
+from decimal import Decimal
+
 import pytest
 
 from bargaining_platform.engine import NegotiationEngine
-from bargaining_platform.models import Action, Proposal, Term
+from bargaining_platform.models import Action, Condition, Proposal, Term
 from bargaining_platform.prompt_builder import make_private_view, render_prompt
 from bargaining_platform.scenario import load_scenario
 
@@ -106,6 +108,23 @@ def test_seller_acceptance_does_not_reveal_buyer_budget():
     assert "budget" not in rejected.message.lower()
     assert "1300" not in rejected.message
     assert engine.state.outcome.status == "NO_DEAL"
+
+
+def test_fractional_floor_and_discount_cap_allow_exact_equality():
+    engine = _engine()
+    state = engine.state
+    state.private_profiles["seller"]["unit_cost"]["A"] = 10.3
+    state.bundle_rules["max_discount_per_unit"] = 10.1
+    for role in ("buyer", "seller"):
+        state.private_profiles[role]["reservation_utility"] = 0
+    proposal = Proposal("p", [Term("purchase", "A", 1, Decimal("20.4"), "piece"),
+                              Term("purchase", "B", 1, 50, "piece")],
+                        [Condition("discount_if_item_in_bundle", "A", Decimal("10.1"), "B", 1)],
+                        "", {"A": 20.4, "B": 50})
+    engine.step(Action("PROPOSE", "p", proposal))
+    engine.step(Action("ACCEPT", "p"))
+    assert state.outcome.status == "AGREEMENT"
+    assert state.active_proposal.effective_prices["A"] == Decimal("10.3")
 
 
 def test_rejects_uncomputed_effective_price():

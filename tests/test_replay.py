@@ -179,6 +179,43 @@ def test_replay_decimal_prices_and_discounts(tmp_path):
     assert replayed.active_proposal.effective_prices == {"A": Decimal("100.25"), "B": 60.25}
 
 
+@pytest.mark.parametrize("price", [Decimal("100"), Decimal("1E-7"), 100, Decimal("100.000000000000001")])
+def test_replay_preserves_money_types(tmp_path, price):
+    scenario = load_scenario("scenarios/shop_bundle.json")
+    engine = NegotiationEngine(scenario)
+    proposal = Proposal("p", [Term("purchase", "A", 1, price, "piece")], [], "", {"A": price})
+    engine.step(Action("PROPOSE", "p", proposal))
+    engine.step(Action("WALK_AWAY"))
+    database = tmp_path / "runs.db"
+    save_run_to_sqlite("money", scenario, engine.state.outcome, engine.event_logger.events, database)
+    state = replay_run("money", database)
+    restored = state.active_proposal.terms[0].unit_price
+    assert type(restored) is type(price) and restored == price
+    assert state.public_transcript == engine.state.public_transcript
+
+
+def test_replay_historical_fractional_price_rejection(tmp_path):
+    scenario = load_scenario("scenarios/shop_bundle.json")
+    engine = NegotiationEngine(scenario)
+    rejected = ValidationResult(False, "INVALID_PRICE", "The proposed price is invalid")
+    engine.step(rejected, role="seller")
+    proposal = Proposal("proposal-1", [Term("purchase", "A", 1, 100.1, "piece")], [], "", {"A": 100.1})
+    parsed = Action("PROPOSE", "proposal-1", proposal, "seller").to_dict()
+    parsed["proposal"].pop("decision_summary")
+    corrected = Proposal("p", [Term("purchase", "A", 1, 100, "piece")], [], "", {"A": 100})
+    engine.step(Action("PROPOSE", "p", corrected))
+    engine.step(Action("WALK_AWAY"))
+    events = list(engine.event_logger.events)
+    events[0] = replace(events[0], parsed_action=parsed)
+    database = tmp_path / "legacy.db"
+    save_run_to_sqlite("legacy", scenario, engine.state.outcome, events, database)
+    assert replay_run("legacy", database).public_transcript == engine.state.public_transcript
+    events[0] = replace(events[0], validation_result={**rejected.to_dict(), "message": "changed"})
+    save_run_to_sqlite("changed", scenario, engine.state.outcome, events, database)
+    with pytest.raises(ReplayDivergenceError):
+        replay_run("changed", database)
+
+
 def test_replay_exact_decimal_terms_and_conditions(tmp_path):
     scenario = load_scenario("scenarios/shop_bundle.json")
     scenario["private_profiles"]["seller"]["reservation_utility"] = 0

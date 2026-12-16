@@ -187,6 +187,23 @@ def test_run_level_rows_cover_every_run(dataset):
     assert len(errors) == 1
 
 
+def test_run_csv_only_scores_agreements(tmp_path):
+    db = tmp_path / "mixed.db"
+    scenario = _scenario()
+    _save_agreement(db, "agreed", scenario, CONDITION_A)
+    engine = NegotiationEngine(scenario)
+    proposal = Proposal("p", [Term("purchase", "A", 1, 120, "piece")], [], "", {"A": 120})
+    engine.step(Action("PROPOSE", "p", proposal))
+    engine.step(Action("WALK_AWAY"))
+    _save_outcome(db, "walk", scenario, CONDITION_A, "NO_DEAL", engine.event_logger.events)
+    generate_report(db, tmp_path / "report", render_figures=False)
+    with (tmp_path / "report" / "tables" / "run_level.csv").open(encoding="utf-8-sig", newline="") as stream:
+        rows = {row["run_id"]: row for row in csv.DictReader(stream)}
+    assert float(rows["agreed"]["npb"]) == 0
+    for key in ("gft", "npb", "ir", "discount_size", "price_to_value_ratio"):
+        assert rows["walk"][key] == ""
+
+
 def test_data_sufficiency_flags_small_groups(dataset):
     rows = data_sufficiency_rows(dataset)
     assert {row["conclusion"] for row in rows} == {"sample_too_small"}

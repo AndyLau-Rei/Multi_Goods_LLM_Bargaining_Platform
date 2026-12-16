@@ -437,6 +437,21 @@ def _resolve_legacy_action(event: dict, action: Action, engine, transitions_by_i
         parse_action(event["raw_output"], event["actor"])
         if isinstance(event["raw_output"], str) else None
     )
+    # Older logs compared native float prices with recalculated Decimal totals.
+    proposal = action.proposal
+    if (
+        action.action_type in {"PROPOSE", "COUNTER"}
+        and proposal is not None and not proposal.conditions
+        and event["validation_result"] == {
+            "ok": False, "error_code": "INVALID_PRICE", "message": "The proposed price is invalid",
+        }
+        and any(
+            isinstance(price, float) and Decimal.from_float(price) != Decimal(str(price))
+            for price in proposal.effective_prices.values()
+        )
+        and validate_action(event["actor"], action, engine.state).ok
+    ):
+        return ValidationResult(**event["validation_result"])
     legacy_budget_rejection = (
         event["validation_result"] == {
             "ok": False,
@@ -559,6 +574,7 @@ def _restore_number(value: Any) -> Any:
     if not isinstance(value, str):
         return value
     try:
-        return Decimal(value) if "." in value else int(value)
+        number = Decimal(value)
+        return number if number.is_finite() else value
     except (ValueError, ArithmeticError):
         return value

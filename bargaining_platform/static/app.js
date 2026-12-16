@@ -286,16 +286,17 @@ function renderEvents(events, roundNumber, inProgress, summaries = []) {
 }
 
 async function refresh(runId, generation) {
-  const [eventsResponse, statusResponse, summariesResponse] = await Promise.all([
-    fetch(`/runs/${encodeURIComponent(runId)}/events`),
-    fetch(`/runs/${encodeURIComponent(runId)}/status`),
-    fetch(`/runs/${encodeURIComponent(runId)}/summaries`),
-  ]);
-  if (!eventsResponse.ok || !statusResponse.ok) {
-    throw new Error(await responseError(eventsResponse.ok ? statusResponse : eventsResponse));
-  }
-  const events = await eventsResponse.json();
+  const base = `/runs/${encodeURIComponent(runId)}`;
+  const statusResponse = await fetch(`${base}/status`);
+  if (!statusResponse.ok) throw new Error(await responseError(statusResponse));
   const status = await statusResponse.json();
+  if (generation !== watchGeneration) return false;
+  const [eventsResponse, summariesResponse] = await Promise.all([
+    fetch(`${base}/events`),
+    fetch(`${base}/summaries`),
+  ]);
+  if (!eventsResponse.ok) throw new Error(await responseError(eventsResponse));
+  const events = await eventsResponse.json();
   const summaries = summariesResponse.ok ? (await summariesResponse.json()).summaries || [] : [];
   if (generation !== watchGeneration) return false;
   const outcome = status.outcome || {};

@@ -198,7 +198,7 @@ def compare_experiment_configs(
     db_path: str | Path | None = DEFAULT_DB_PATH,
 ) -> str:
     """Run two configs and return a plain-text baseline/treatment comparison."""
-    from .metrics import calculate_metrics
+    from .metrics import aggregate_run_metrics, collect_run_metrics
 
     database = db_path or DEFAULT_DB_PATH
     runner_a = ExperimentRunner(
@@ -215,11 +215,12 @@ def compare_experiment_configs(
         raise ValueError("Comparison only supports configs with a single variation for now.")
     results_a = runner_a.run()
     results_b = runner_b.run()
-    condition_a = results_a[0].condition_id
-    condition_b = results_b[0].condition_id
-    metrics_a = calculate_metrics(database, condition_id=condition_a)[condition_a]
-    metrics_b = calculate_metrics(database, condition_id=condition_b)[condition_b]
-    return format_comparison(metrics_a, metrics_b)
+
+    def current_metrics(results: list[ExperimentResult]) -> dict[str, Any]:
+        run_ids = [result.run_id for result in results]
+        return aggregate_run_metrics(collect_run_metrics(database, run_ids=run_ids))
+
+    return format_comparison(current_metrics(results_a), current_metrics(results_b))
 
 
 def format_comparison(

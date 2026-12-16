@@ -139,13 +139,21 @@ def test_model_config_is_persisted_without_keys(tmp_path, monkeypatch):
     assert "buyer-secret" not in serialized
 
 
+def test_default_models_are_enabled():
+    registry = provider_factory.load_model_whitelist()
+    enabled = {model["alias"] for model in registry["models"] if model["enabled"] is True}
+    assert set(registry["default_models"]) == {"seller", "buyer"}
+    assert set(registry["default_models"].values()) <= enabled
+
+
 def test_available_models_reports_supports_thinking():
     info = provider_factory.available_models()
-    by_alias = {item["alias"]: item for item in info["models"]}
-    for alias in ("kimi-k2.6", "Qwen3.8-27B", "glm-5.3-flash"):
-        assert by_alias[alias]["supports_thinking"] is True
-    for alias in ("deepseek-chat", "claude-haiku-5-5", "gpt-5.4-nano", "gemini-3.5-flash-lite"):
-        assert by_alias[alias]["supports_thinking"] is False
+    registry = provider_factory.load_model_whitelist()
+    expected = {
+        model["alias"]: bool(model.get("capabilities", {}).get("thinking_param"))
+        for model in registry["models"] if model["enabled"]
+    }
+    assert {item["alias"]: item["supports_thinking"] for item in info["models"]} == expected
     serialized = json.dumps(info).lower()
     assert "base_url" not in serialized
     assert "api_key" not in serialized
