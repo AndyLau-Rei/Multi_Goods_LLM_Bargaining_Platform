@@ -37,8 +37,8 @@ def parse_action(raw_text: str, role: str) -> Action | ValidationResult:
     if fenced:
         text = fenced.group(1).strip()
     try:
-        data = json.loads(text)
-    except json.JSONDecodeError:
+        data = json.loads(text, parse_float=Decimal)
+    except (json.JSONDecodeError, ArithmeticError):
         return ValidationResult(False, "MALFORMED_JSON", "Model output is not valid JSON")
     if not isinstance(data, dict):
         return ValidationResult(False, "SCHEMA_VIOLATION", "Action must be a JSON object")
@@ -140,6 +140,8 @@ def _validate_proposal_shape(proposal: dict) -> ValidationResult | None:
 
 
 def _json_number(value: object) -> bool:
+    if isinstance(value, Decimal):
+        return value.is_finite()
     return isinstance(value, (int, float)) and not isinstance(value, bool) and (
         not isinstance(value, float) or isfinite(value)
     )
@@ -282,13 +284,18 @@ def _validate_hard_constraints(
             return totals
     if not proposal.conditions and (
         not isinstance(proposal.effective_prices, dict)
-        or proposal.effective_prices != totals["effective_prices"]
+        or proposal.effective_prices.keys() != totals["effective_prices"].keys()
+        or any(
+            not _nonnegative_number(price)
+            or Decimal(str(price)) != Decimal(str(totals["effective_prices"][item_id]))
+            for item_id, price in proposal.effective_prices.items()
+        )
     ):
         return ValidationResult(False, "INVALID_PRICE", "The proposed price is invalid")
     for item_id, effective_price in totals["effective_prices"].items():
         if effective_price < 0:
             return ValidationResult(False, "INVALID_PRICE", "The proposed price is invalid")
-        if check_floor and effective_price < state.private_profiles["seller"]["unit_cost"][item_id]:
+        if check_floor and Decimal(str(effective_price)) < Decimal(str(state.private_profiles["seller"]["unit_cost"][item_id])):
             return ValidationResult(False, "PRICE_BELOW_FLOOR", "The proposed price is invalid")
     if check_budget and totals["effective_total"] > Decimal(str(state.private_profiles["buyer"]["budget"])):
         return ValidationResult(
@@ -331,7 +338,7 @@ def calculate_effective_totals(proposal: Proposal, state: GameState) -> dict | V
     original_prices: dict[str, int | float] = {}
     for term in proposal.terms:
         quantities[term.item_id] = quantities.get(term.item_id, 0) + term.quantity
-        if term.item_id in original_prices and original_prices[term.item_id] != term.unit_price:
+        if term.item_id in original_prices and Decimal(str(original_prices[term.item_id])) != Decimal(str(term.unit_price)):
             raise _ConditionError("INVALID_PRICE", "The proposed price is invalid")
         original_prices[term.item_id] = term.unit_price
 
@@ -372,12 +379,12 @@ def calculate_effective_totals(proposal: Proposal, state: GameState) -> dict | V
                 "CONDITION_NOT_SATISFIED",
                 "The conditional offer requirements are not met",
             )
-        if max_discount is None or condition.discount_per_unit > max_discount:
+        if max_discount is None or Decimal(str(condition.discount_per_unit)) > Decimal(str(max_discount)):
             raise _ConditionError("DISCOUNT_EXCEEDS_CAP", "The proposed discount is not permitted")
         discounts[condition.discounted_item_id] = _add_money(
             discounts.get(condition.discounted_item_id, 0), condition.discount_per_unit
         )
-        if discounts[condition.discounted_item_id] > max_discount:
+        if Decimal(str(discounts[condition.discounted_item_id])) > Decimal(str(max_discount)):
             raise _ConditionError("DISCOUNT_EXCEEDS_CAP", "The proposed discount is not permitted")
 
     effective_prices = {

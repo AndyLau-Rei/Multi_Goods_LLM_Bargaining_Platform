@@ -34,6 +34,7 @@ class Element {
     this.children.forEach(visit);
     return found;
   }
+  remove() { transcript.children = transcript.children.filter((child) => child !== this); }
   removeAttribute(name) { if (name === "title") delete this.title; }
 }
 
@@ -171,4 +172,29 @@ assert.deepStrictEqual(JSON.parse(JSON.stringify(readGenerationParams())), {
   enable_thinking: false,
 });
 
-console.log("viewer rendering tests passed");
+async function testFinalPoll() {
+  let finished = false;
+  let scheduled = false;
+  sandbox.setInterval = () => { scheduled = true; };
+  sandbox.fetch = async (url) => {
+    if (url.endsWith("/status")) {
+      await Promise.resolve();
+      finished = true;
+      return { ok: true, json: async () => ({ status: "AGREEMENT" }) };
+    }
+    const data = url.endsWith("/events") ? {
+      round_number: 1,
+      events: finished ? [...events, { event_id: 8, event_type: "BUYER_ACTION", actor: "buyer",
+                                      action_type: "ACCEPT", round_number: 1 }] : events,
+    } : { summaries: [] };
+    return { ok: true, json: async () => data };
+  };
+  await vm.runInNewContext('watch("finishing")', sandbox);
+  assert.strictEqual(document.getElementById("metric-outcome").textContent, "AGREEMENT");
+  assert.strictEqual(transcript.children.at(-1).children[1].children[1].textContent,
+    "Buyer accepted the current proposal.");
+  assert.strictEqual(scheduled, false);
+}
+
+testFinalPoll().then(() => console.log("viewer rendering tests passed"))
+  .catch((error) => { console.error(error); process.exitCode = 1; });

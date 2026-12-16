@@ -49,10 +49,10 @@ def test_experiment_matrix_runs(tmp_path, monkeypatch):
 
 def test_condition_ids_are_stable():
     variation = {"private_profiles": {"buyer": {"budget": 150}}}
-    assert condition_id_for(variation) == condition_id_for(json.loads(json.dumps(variation)))
+    assert condition_id_for(variation) == "condition-1cc8f7cf2a3244a2"
 
 
-def test_experiment_config_selects_models_per_role(tmp_path, monkeypatch):
+def test_experiment_config_selects_models_per_role(tmp_path, monkeypatch, model_registry):
     monkeypatch.setenv("SELLER_LLM_API_KEY", "seller-key")
     monkeypatch.setenv("BUYER_LLM_API_KEY", "buyer-key")
     monkeypatch.delenv("LLM_API_KEY", raising=False)
@@ -81,7 +81,7 @@ def test_experiment_config_selects_models_per_role(tmp_path, monkeypatch):
     assert captured["kwargs"]["model_config"]["roles"]["buyer"]["public_alias"] == "gemini-2.0-flash"
 
 
-def test_blank_cli_model_alias_is_rejected_instead_of_using_config_default(tmp_path):
+def test_blank_cli_model_alias_is_rejected_instead_of_using_config_default(tmp_path, model_registry):
     runner = ExperimentRunner({
         "repetitions": 1,
         "scenario_path": "scenarios/shop_bundle.json",

@@ -293,6 +293,26 @@ def test_view_privacy_isolation(tmp_path, monkeypatch):
     ).status_code == 403
 
 
+def test_live_and_saved_rejections_hide_constraint_details(tmp_path, monkeypatch):
+    db = tmp_path / "runs.db"
+    monkeypatch.setenv("BARGAINING_DB_PATH", str(db))
+    for price, code in [(501, "BUDGET_EXCEEDED"), (1, "PRICE_BELOW_FLOOR")]:
+        proposal = {"terms": [{"type": "purchase", "item_id": "A", "quantity": 1,
+                               "unit_price": price, "unit": "piece"}], "decision_summary": ""}
+        updates = []
+        run_llm_negotiation(load_scenario("scenarios/shop_bundle.json"), {
+            "seller": MockLLMAdapter([json.dumps({"action_type": "PROPOSE", "proposal": proposal})]),
+            "buyer": MockLLMAdapter(['{"action_type":"ACCEPT"}']),
+        }, run_id=code, db_path=db, progress_callback=updates.append)
+        stored = load_run_from_sqlite(code, db)
+        assert stored["events"][-2]["validation_result"]["error_code"] == code
+        events = api_module.run_events(code)["events"]
+        assert events == updates[-1]["events"]
+        assert [e["message"] for e in events if "rejected" in e.get("message", "")] == [
+            "The buyer's acceptance was rejected. The proposal does not meet acceptance requirements."
+        ]
+
+
 def test_viewer_page_and_static_mount():
     client = TestClient(app)
     page = client.get("/")
@@ -411,7 +431,7 @@ def test_invalid_prompt_is_rejected_before_scheduling(tmp_path, monkeypatch):
         schedule.assert_not_called()
 
 
-def test_model_whitelist_endpoint_and_run_selection_validation(tmp_path, monkeypatch):
+def test_model_whitelist_endpoint_and_run_selection_validation(tmp_path, monkeypatch, model_registry):
     monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     monkeypatch.delenv("SELLER_LLM_API_KEY", raising=False)
@@ -648,7 +668,7 @@ def test_status_succeeds_when_db_directory_does_not_exist(tmp_path, monkeypatch)
     assert not missing_db.exists()
 
 
-def test_models_endpoint_exposes_supports_thinking_without_secrets():
+def test_models_endpoint_exposes_supports_thinking_without_secrets(model_registry):
     response = TestClient(app).get("/models")
     assert response.status_code == 200
     by_alias = {item["alias"]: item for item in response.json()["models"]}
@@ -673,7 +693,7 @@ def test_viewer_page_contains_hyperparameter_controls():
         assert f'id="{element_id}"' in page.text
 
 
-def test_start_run_routes_and_persists_generation_params(tmp_path, monkeypatch):
+def test_start_run_routes_and_persists_generation_params(tmp_path, monkeypatch, model_registry):
     monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
     captured = {}
 
@@ -740,7 +760,7 @@ def test_start_run_routes_and_persists_generation_params(tmp_path, monkeypatch):
     }
 
 
-def test_start_run_rejects_invalid_and_unsupported_generation_params(tmp_path, monkeypatch):
+def test_start_run_rejects_invalid_and_unsupported_generation_params(tmp_path, monkeypatch, model_registry):
     monkeypatch.setenv("BARGAINING_DB_PATH", str(tmp_path / "runs.db"))
     client = TestClient(app)
 

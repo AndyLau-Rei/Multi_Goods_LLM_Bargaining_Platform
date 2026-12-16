@@ -46,12 +46,13 @@ def collect_run_metrics(
     condition_id: str | None = None,
     run_id: str | None = None,
     condition_ids: list[str] | tuple[str, ...] | None = None,
+    run_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Return one structured metric record per persisted run, without aggregating."""
     database = Path(db_path or DEFAULT_DB_PATH)
     return [
         _run_metrics(row, events)
-        for row, events in _load_run_records(database, condition_id, run_id, condition_ids)
+        for row, events in _load_run_records(database, condition_id, run_id, condition_ids, run_ids)
     ]
 
 
@@ -127,6 +128,7 @@ def _load_run_records(
     condition_id: str | None,
     run_id: str | None,
     condition_ids: list[str] | tuple[str, ...] | None = None,
+    run_ids: list[str] | None = None,
 ) -> list[tuple[sqlite3.Row, list[dict[str, Any]]]]:
     """Return every persisted run with its normalized event list."""
     if not database.exists():
@@ -153,6 +155,12 @@ def _load_run_records(
             placeholders = ", ".join("?" for _ in condition_ids)
             filters.append(f"r.condition_id IN ({placeholders})")
             parameters += tuple(condition_ids)
+        if run_ids is not None:
+            if not run_ids:
+                return []
+            placeholders = ", ".join("?" for _ in run_ids)
+            filters.append(f"r.run_id IN ({placeholders})")
+            parameters += tuple(run_ids)
         if run_id is not None:
             filters.append("r.run_id = ?")
             parameters += (run_id,)
@@ -290,12 +298,12 @@ def _run_metrics(row: sqlite3.Row, events: list[dict[str, Any]]) -> dict[str, An
         for event in valid
     )
     utilities = outcome.get("utility_metrics") or {}
+    if row["outcome_status"] != "AGREEMENT":
+        proposal = None
     run_view = {"proposal": proposal, "scenario": scenario, "outcome": outcome}
     paper = _paper_metrics(run_view)
     bundle = _is_bundle(proposal)
-    bundle_composition = (
-        _bundle_composition(proposal) if row["outcome_status"] == "AGREEMENT" else None
-    )
+    bundle_composition = _bundle_composition(proposal)
     concessions = _concession_metrics(opponent_utilities)
     hard_constraint_violations = sum(
         (event["validation_result"] or {}).get("error_code") in _HARD_CONSTRAINT_ERRORS

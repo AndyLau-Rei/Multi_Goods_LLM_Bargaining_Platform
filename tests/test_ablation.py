@@ -7,7 +7,7 @@ from bargaining_platform.experiments import ExperimentRunner, compare_experiment
 from bargaining_platform.model_adapter import MockLLMAdapter
 
 
-def _use_test_adapters(monkeypatch):
+def _use_test_adapters(monkeypatch, response="WALK_AWAY"):
     proposal = {
         "proposal_id": "ablation-proposal",
         "terms": [{"type": "purchase", "item_id": "A", "quantity": 1, "unit_price": 120, "unit": "piece"}],
@@ -18,7 +18,7 @@ def _use_test_adapters(monkeypatch):
         "seller": MockLLMAdapter([json.dumps({
             "action_type": "PROPOSE", "proposal_id": "ablation-proposal", "proposal": proposal,
         })]),
-        "buyer": MockLLMAdapter([json.dumps({"action_type": "WALK_AWAY"})]),
+        "buyer": MockLLMAdapter([json.dumps({"action_type": response})]),
     }, {"execution": "test"}))
 
 
@@ -46,6 +46,22 @@ def test_compare_command_runs_both_configs_and_reports(tmp_path, capsys, monkeyp
         "configs/ablation_with_bundle.json", db_path=tmp_path / "b.db"
     ).run()
     assert baseline[0].condition_id != treatment[0].condition_id
+
+
+def test_compare_only_counts_current_repetitions(tmp_path, monkeypatch):
+    path = tmp_path / "comparison.json"
+    path.write_text(json.dumps({
+        "repetitions": 2,
+        "scenario_path": "scenarios/shop_bundle.json",
+        "variations": [{"private_profiles": {
+            "seller": {"reservation_utility": 0}, "buyer": {"reservation_utility": 0},
+        }}],
+    }), encoding="utf-8")
+    database = tmp_path / "runs.db"
+    for response, rate in [("ACCEPT", "1.0"), ("WALK_AWAY", "0.0")]:
+        _use_test_adapters(monkeypatch, response)
+        table = compare_experiment_configs(path, path, db_path=database)
+        assert table.splitlines()[2].split() == ["Agreement", "Rate", rate, rate]
 
 
 def test_compare_namespaces_identical_variations(tmp_path, monkeypatch):

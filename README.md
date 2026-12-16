@@ -40,8 +40,8 @@ LLM runs use model aliases from the packaged whitelist at
 $env:SELLER_LLM_API_KEY = "seller-provider-key"
 $env:BUYER_LLM_API_KEY = "buyer-provider-key"
 python -m bargaining_platform.cli run --scenario scenarios/shop_bundle.json `
-  --seller-model gpt-4o-mini `
-  --buyer-model gemini-2.0-flash
+  --seller-model deepseek-flash `
+  --buyer-model deepseek-flash
 ```
 
 `LLM_API_KEY` is the optional shared key when a role-specific key is unset. Both

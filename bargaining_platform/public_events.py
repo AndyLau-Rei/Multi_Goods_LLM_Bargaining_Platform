@@ -23,7 +23,7 @@ def public_events(events: list, transcript: list[dict], outcome: dict | None = N
             if not validation.get("ok"):
                 if _ended_with_rejected_acceptance(events, index):
                     result.append(_platform(
-                        _acceptance_rejection_message(actor, validation),
+                        _acceptance_rejection_message(actor),
                         round_number,
                     ))
                     continue
@@ -101,10 +101,9 @@ def _ended_with_rejected_acceptance(events: list, index: int) -> bool:
     )
 
 
-def _acceptance_rejection_message(actor: str, validation: dict) -> str:
+def _acceptance_rejection_message(actor: str) -> str:
     role = "seller" if actor == "seller" else "buyer"
-    reason = validation.get("message") or "The proposal does not meet acceptance requirements"
-    return f"The {role}'s acceptance was rejected. {reason}."
+    return f"The {role}'s acceptance was rejected. The proposal does not meet acceptance requirements."
 
 
 def _public_proposal(action_type: str, proposal: dict) -> dict:

@@ -78,6 +78,21 @@ def test_metrics_agreement_rate_gft_and_npb(tmp_path):
     assert metrics["trade_efficiency"] == pytest.approx(60 / 460)
 
 
+def test_rejected_bundle_keeps_price_path_but_has_no_deal_metrics(tmp_path):
+    scenario = _scenario()
+    engine = NegotiationEngine(scenario)
+    proposal = _bundle_proposal()
+    engine.step(Action("PROPOSE", proposal.proposal_id, proposal))
+    engine.step(Action("WALK_AWAY"))
+    database = tmp_path / "walk.db"
+    save_run_to_sqlite("walk", scenario, engine.state.outcome, engine.event_logger.events, database)
+    record, = collect_run_metrics(database)
+    assert record["walked_away"] and len(record["price_path"]) == 1
+    assert record["bundle"] is False
+    for key in ("gft", "npb", "ir", "discount_size", "price_to_value_ratio", "bundle_composition"):
+        assert record[key] is None
+
+
 def test_metrics_include_bundle_utilities_rounds_discount_and_retries(tmp_path):
     scenario = _scenario()
     engine = NegotiationEngine(scenario)
